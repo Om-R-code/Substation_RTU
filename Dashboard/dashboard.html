@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Substation Automation &amp; Protection RTU — Dashboard</title>
+<style>
+:root{
+  --bg:#0b1120; --s1:#111827; --s2:#1a2540; --bd:#26365a; --tx:#e2e8f0; --mu:#7d8ca6;
+  --ac:#3b82f6; --ok:#10b981; --wn:#f59e0b; --er:#ef4444; --cy:#06b6d4; --pu:#a78bfa;
+  --mono:'Consolas','JetBrains Mono','Courier New',monospace; --sans:'Segoe UI','Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:13.5px/1.4 var(--sans);min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 20px;background:var(--s1);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:50}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--ac),var(--cy));display:grid;place-items:center;font-weight:700;font-size:12px}
+h1{font-size:15px;font-weight:600}
+.hdr-right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--s2);border:1px solid var(--bd);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--mu)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mu)}
+.dot.ok{background:var(--ok);box-shadow:0 0 6px var(--ok)} .dot.wn{background:var(--wn)} .dot.er{background:var(--er);animation:pl 1s infinite}
+@keyframes pl{50%{opacity:.35}}
+#clock{font-family:var(--mono);color:var(--mu);font-size:12px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 20px;background:#141c33;border-bottom:1px solid var(--bd)}
+.bar label{color:var(--mu);font-size:12px}
+input,select{background:var(--s1);border:1px solid var(--bd);color:var(--tx);border-radius:6px;padding:4px 8px;font:12px var(--mono)}
+input:focus{outline:none;border-color:var(--ac)}
+input[type=number]{width:70px}
+button{border:0;border-radius:6px;padding:6px 12px;font:600 12px var(--sans);cursor:pointer;color:#fff;background:var(--ac)}
+button:hover{filter:brightness(1.12)} button:active{transform:scale(.97)}
+button.ok{background:var(--ok)} button.er{background:var(--er)} button.wn{background:var(--wn);color:#111} button.gh{background:var(--s2);border:1px solid var(--bd);color:var(--tx)}
+button.sm{padding:3px 9px;font-size:11px}
+#banner{display:none;margin:12px 20px 0;padding:10px 14px;border-radius:8px;border:1px solid var(--wn);background:rgba(245,158,11,.1);color:#fcd34d}
+#banner.er{border-color:var(--er);background:rgba(239,68,68,.12);color:#fca5a5}
+main{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;padding:14px 20px 30px;max-width:1500px;margin:0 auto}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:14px;min-width:0}
+.c4{grid-column:span 4}.c6{grid-column:span 6}.c8{grid-column:span 8}.c12{grid-column:span 12}.c5{grid-column:span 5}.c7{grid-column:span 7}
+@media(max-width:1100px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
+.ct{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;letter-spacing:.04em}
+.b-ok{background:rgba(16,185,129,.16);color:var(--ok)} .b-wn{background:rgba(245,158,11,.16);color:var(--wn)} .b-er{background:rgba(239,68,68,.18);color:var(--er)} .b-mu{background:var(--s2);color:var(--mu)}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.m{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+.m .l{font-size:10px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
+.m .v{font:700 20px var(--mono)} .m .u{font-size:10px;color:var(--mu)}
+.bar2{height:8px;background:var(--s2);border-radius:5px;overflow:hidden;margin:6px 0 2px}
+.bar2>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--wn),var(--er));transition:width .25s}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.small{font-size:11px;color:var(--mu)}
+canvas{width:100%;display:block;background:#0d1426;border:1px solid var(--bd);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{position:sticky;top:0;background:var(--s2);text-align:left;padding:5px 8px;color:var(--mu);font-size:11px}
+td{padding:4px 8px;border-top:1px solid var(--bd);vertical-align:top}
+.tw{max-height:300px;overflow:auto;border:1px solid var(--bd);border-radius:8px}
+tr.CRITICAL td:nth-child(2){color:var(--er);font-weight:700} tr.WARNING td:nth-child(2){color:var(--wn);font-weight:700}
+.mono{font-family:var(--mono)}
+.step{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:12px;color:var(--mu)}
+.step b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--s2);border:1px solid var(--bd);font-size:11px}
+.step.on{color:var(--tx)} .step.on b{background:var(--ok);border-color:var(--ok);color:#06281c}
+.step.bad{color:var(--tx)} .step.bad b{background:var(--er);border-color:var(--er)}
+label.cb{display:inline-flex;gap:5px;align-items:center;font-size:12px;color:var(--mu)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">RTU</div><h1>Substation Automation &amp; Protection RTU</h1></div>
+  <div class="hdr-right">
+    <span class="chip"><span class="dot" id="dBroker"></span><span id="tBroker">Disconnected</span></span>
+    <span class="chip"><span class="dot" id="dNode"></span><span id="tNode">Node unknown</span></span>
+    <span class="chip" id="chMode">MODE —</span>
+    <span id="clock">--:--:--</span>
+  </div>
+</header>
+
+<div class="bar">
+  <label>Broker (WebSocket)</label>
+  <input id="host" value="192.168.1.100" size="16" title="IP of the PC/Pi running Mosquitto">
+  <input id="port" value="9001" size="5" title="WebSocket port">
+  <input id="path" value="/mqtt" size="6" title="WebSocket path (leave /mqtt)">
+  <label class="cb"><input type="checkbox" id="ssl"> TLS</label>
+  <input id="user" placeholder="user (optional)" size="10"><input id="pass" type="password" placeholder="password" size="10">
+  <button id="bConn">Connect</button>
+  <button class="gh" id="bDemo" title="Run a built-in simulator of the RTU messages (no hardware)">Demo mode</button>
+  <span class="small" id="connMsg"></span>
+</div>
+
+<div id="banner"></div>
+
+<main>
+  <!-- NETWORK STATE -->
+  <section class="card c4" id="cInc">
+    <div class="ct"><span>Incomer (busbar supply)</span><span class="badge b-ok" id="bInc">NORMAL</span></div>
+    <div class="grid4">
+      <div class="m"><div class="l">Voltage</div><div class="v" id="incV">—</div><div class="u">V rms</div></div>
+      <div class="m"><div class="l">Current</div><div class="v" id="incI">—</div><div class="u">A</div></div>
+      <div class="m"><div class="l">Power</div><div class="v" id="incW">—</div><div class="u">W</div></div>
+      <div class="m"><div class="l">PF</div><div class="v" id="incPF">—</div><div class="u">power factor</div></div>
+    </div>
+    <div class="small" style="margin-top:8px">Backup (incomer) trip timer <span id="incAccT" class="mono"></span></div>
+    <div class="bar2"><i id="incAcc"></i></div>
+  </section>
+
+  <section class="card c4" id="cF1">
+    <div class="ct"><span>Feeder 1</span><span class="badge b-ok" id="bF1">CLOSED</span></div>
+    <div class="grid4">
+      <div class="m"><div class="l">Current</div><div class="v" id="f1I">—</div><div class="u">A</div></div>
+      <div class="m"><div class="l">Power</div><div class="v" id="f1W">—</div><div class="u">W</div></div>
+      <div class="m"><div class="l">PF</div><div class="v" id="f1PF">—</div><div class="u">&nbsp;</div></div>
+      <div class="m"><div class="l">Energy</div><div class="v" id="f1Wh">—</div><div class="u">Wh</div></div>
+    </div>
+    <div class="small" style="margin-top:8px">IDMT trip timer <span id="f1AccT" class="mono"></span></div>
+    <div class="bar2"><i id="f1Acc"></i></div>
+    <div class="row"><button class="ok sm" data-cmd='{"cmd":"RELAY","target":"feeder1","state":true}'>Close</button><button class="er sm" data-cmd='{"cmd":"RELAY","target":"feeder1","state":false}'>Open</button></div>
+  </section>
+
+  <section class="card c4" id="cF2">
+    <div class="ct"><span>Feeder 2</span><span class="badge b-ok" id="bF2">CLOSED</span></div>
+    <div class="grid4">
+      <div class="m"><div class="l">Current</div><div class="v" id="f2I">—</div><div class="u">A</div></div>
+      <div class="m"><div class="l">Power</div><div class="v" id="f2W">—</div><div class="u">W</div></div>
+      <div class="m"><div class="l">PF</div><div class="v" id="f2PF">—</div><div class="u">&nbsp;</div></div>
+      <div class="m"><div class="l">Energy</div><div class="v" id="f2Wh">—</div><div class="u">Wh</div></div>
+    </div>
+    <div class="small" style="margin-top:8px">IDMT trip timer <span id="f2AccT" class="mono"></span></div>
+    <div class="bar2"><i id="f2Acc"></i></div>
+    <div class="row"><button class="ok sm" data-cmd='{"cmd":"RELAY","target":"feeder2","state":true}'>Close</button><button class="er sm" data-cmd='{"cmd":"RELAY","target":"feeder2","state":false}'>Open</button></div>
+  </section>
+
+  <!-- PROTECTION -->
+  <section class="card c7">
+    <div class="ct"><span>Protection coordination — time/current characteristic (IEC standard inverse)</span><span class="badge b-mu" id="injBadge">no test fault</span></div>
+    <canvas id="tcc" style="height:310px"></canvas>
+    <div class="small" id="tccNote" style="margin-top:6px"></div>
+    <div class="row" style="border-top:1px solid var(--bd);padding-top:10px">
+      <span class="small">Settings:</span>
+      <label class="small">Feeder pickup A <input type="number" step="0.05" id="sIsF"></label>
+      <label class="small">TMS <input type="number" step="0.01" id="sTmsF"></label>
+      <label class="small">Incomer pickup A <input type="number" step="0.05" id="sIsI"></label>
+      <label class="small">TMS <input type="number" step="0.01" id="sTmsI"></label>
+      <button class="sm" id="bApply">Apply to RTU</button>
+    </div>
+    <div class="row">
+      <span class="small">Test (software-injected, no real short):</span>
+      <label class="small">multiplier <input type="number" id="injM" value="4" step="0.5" min="1.5"></label>
+      <button class="wn sm" id="bInj1">Test fault F1</button>
+      <button class="wn sm" id="bInj2">Test fault F2</button>
+      <button class="wn sm" id="bInjS" title="Feeder breaker is simulated as stuck; incomer must clear it">Breaker-fail test</button>
+      <button class="gh sm" data-cmd='{"cmd":"INJECT_OFF"}'>Remove fault</button>
+      <button class="ok sm" data-cmd='{"cmd":"RESTORE"}'>Restore</button>
+      <button class="er sm" data-cmd='{"cmd":"TRIP_ALL"}'>Trip all</button>
+    </div>
+  </section>
+
+  <!-- SELF HEALING -->
+  <section class="card c5">
+    <div class="ct"><span>Self-healing (fault isolation &amp; service restoration)</span><span class="badge b-mu" id="healBadge">idle</span></div>
+    <svg id="heal" viewBox="0 0 440 200" width="100%" style="background:#0d1426;border:1px solid var(--bd);border-radius:8px">
+      <text x="14" y="22" fill="#7d8ca6" font-size="11">SUPPLY (busbar)</text>
+      <line id="hBus" x1="20" y1="30" x2="20" y2="170" stroke="#10b981" stroke-width="4"/>
+      <line id="hL1" x1="20" y1="55" x2="300" y2="55" stroke="#10b981" stroke-width="3"/>
+      <line id="hL2" x1="20" y1="150" x2="300" y2="150" stroke="#10b981" stroke-width="3"/>
+      <rect id="hR1" x="95" y="42" width="44" height="26" rx="4" fill="#0d1426" stroke="#10b981" stroke-width="2"/><text x="117" y="59" text-anchor="middle" fill="#e2e8f0" font-size="11">R1</text>
+      <rect id="hR2" x="95" y="137" width="44" height="26" rx="4" fill="#0d1426" stroke="#10b981" stroke-width="2"/><text x="117" y="154" text-anchor="middle" fill="#e2e8f0" font-size="11">R2</text>
+      <circle id="hB1" cx="330" cy="55" r="15" fill="#0d1426" stroke="#e2e8f0" stroke-width="1.5"/><text x="330" y="59" text-anchor="middle" fill="#e2e8f0" font-size="11">B1</text>
+      <circle id="hB2" cx="330" cy="150" r="15" fill="#0d1426" stroke="#e2e8f0" stroke-width="1.5"/><text x="330" y="154" text-anchor="middle" fill="#e2e8f0" font-size="11">B2</text>
+      <text x="32" y="48" fill="#7d8ca6" font-size="11">Feeder 1</text><text x="32" y="143" fill="#7d8ca6" font-size="11">Feeder 2</text>
+      <line id="hTie" x1="215" y1="55" x2="215" y2="102" stroke="#7d8ca6" stroke-width="2" stroke-dasharray="4 3"/>
+      <rect x="190" y="92" width="50" height="24" rx="4" fill="#0d1426" stroke="#a78bfa" stroke-width="2"/><text x="215" y="108" text-anchor="middle" fill="#e2e8f0" font-size="11">R4</text>
+      <line id="hTie2" x1="215" y1="116" x2="215" y2="150" stroke="#7d8ca6" stroke-width="2" stroke-dasharray="4 3"/>
+      <circle id="hB3" cx="390" cy="102" r="17" fill="#0d1426" stroke="#e2e8f0" stroke-width="1.5"/><text x="390" y="106" text-anchor="middle" fill="#e2e8f0" font-size="11">B3</text>
+      <text x="390" y="132" text-anchor="middle" fill="#a78bfa" font-size="10">critical load</text>
+      <line id="hB3L" x1="240" y1="104" x2="373" y2="102" stroke="#10b981" stroke-width="3"/>
+    </svg>
+    <div style="margin-top:8px">
+      <div class="step" id="st1"><b>1</b>Feeder 1 fault detected, breaker opens (selective trip)</div>
+      <div class="step" id="st2"><b>2</b>Feeder 2 headroom checked, R4 moves the critical load to feeder 2</div>
+      <div class="step" id="st3"><b>3</b>Current rise confirmed on feeder 2, service restored <span class="mono" id="healMs"></span></div>
+    </div>
+  </section>
+
+  <!-- TREND + ANOMALY / SOLAR -->
+  <section class="card c8">
+    <div class="ct"><span>Live current trend (last 5 min)</span><span class="small" id="trendNote"></span></div>
+    <canvas id="trend" style="height:240px"></canvas>
+  </section>
+
+  <section class="card c4">
+    <div class="ct"><span>Anomaly detection &amp; solar</span></div>
+    <div class="grid4" style="grid-template-columns:1fr 1fr">
+      <div class="m"><div class="l">Z-score status</div><div class="v" id="aiS" style="font-size:15px">—</div></div>
+      <div class="m"><div class="l">Baseline / σ</div><div class="v" id="aiM" style="font-size:15px">—</div><div class="u">W</div></div>
+      <div class="m"><div class="l">Solar</div><div class="v" id="solV" style="font-size:15px">—</div><div class="u" id="solW">—</div></div>
+      <div class="m"><div class="l">R3 solar load</div><div class="v" id="solS" style="font-size:15px">—</div></div>
+    </div>
+    <div class="small" style="margin-top:8px">The detector watches the average power of the incomer and each feeder (2 s samples, rolling window). It restarts after any relay operation, so planned switching is not reported as an anomaly.</div>
+    <div class="row"><button class="gh sm" data-cmd='{"cmd":"SOLAR_AUTO"}'>Solar auto</button><button class="gh sm" data-cmd='{"cmd":"RESET_ENERGY"}'>Reset energy</button></div>
+    <div class="small" style="margin-top:6px" id="sysInfo"></div>
+  </section>
+
+  <!-- FORECAST -->
+  <section class="card c12">
+    <div class="ct"><span>Supply-demand balancing &amp; 24-hour forecast (advisory)</span>
+      <span class="row" style="margin:0">
+        <span class="badge b-mu" id="fMode">no forecast yet</span>
+        <span class="badge b-mu" id="fEmu">load schedule OFF</span>
+        <span class="badge b-mu" id="fMae">forecast MAE: measuring</span>
+      </span></div>
+    <canvas id="fc" style="height:270px"></canvas>
+    <div class="small" id="fCall" style="margin-top:6px"></div>
+    <div class="row">
+      <button class="gh sm" data-cmd='{"cmd":"COMP_ON"}' title="each half-hour slot lasts 30 s">60x demo time</button>
+      <button class="gh sm" data-cmd='{"cmd":"COMP_OFF"}' title="real clock, 30 min per slot">Real time</button>
+      <button class="wn sm" data-cmd='{"cmd":"EMU_ON"}' title="the RTU switches feeders by time of day to create a daily load pattern">Start load schedule</button>
+      <button class="gh sm" data-cmd='{"cmd":"EMU_OFF"}'>Stop load schedule</button>
+    </div>
+    <div class="small" style="margin-top:6px"><b>Read this honestly:</b> the recommended generation is advice for a control centre, not a command. While the badge says SIMULATED the clock is compressed and the load comes from the RTU's own schedule. Solar is scaled to a demonstration size. The load schedule opens and closes feeders: keep it OFF for the protection demo.</div>
+  </section>
+
+  <!-- DISTURBANCE RECORDER -->
+  <section class="card c12">
+    <div class="ct"><span>Disturbance recorder — last captured fault</span><span class="small" id="waveInfo">no recording yet (trigger a test fault)</span></div>
+    <canvas id="wave" style="height:340px"></canvas>
+    <div class="row">
+      <label class="cb"><input type="checkbox" class="wch" data-ch="i_inc" checked> Incomer I</label>
+      <label class="cb"><input type="checkbox" class="wch" data-ch="i_f1" checked> Feeder 1 I</label>
+      <label class="cb"><input type="checkbox" class="wch" data-ch="i_f2" checked> Feeder 2 I</label>
+      <button class="gh sm" id="bWaveCsv">Download waveform CSV</button>
+      <span class="small" id="waveStats"></span>
+    </div>
+  </section>
+
+  <!-- EVENT LOG -->
+  <section class="card c8">
+    <div class="ct"><span>Sequence of events (time-stamped)</span>
+      <span class="row" style="margin:0"><label class="cb"><input type="checkbox" id="evWarn"> warnings &amp; trips only</label>
+      <button class="gh sm" id="bEvCsv">Download CSV</button><button class="gh sm" id="bEvClr">Clear</button></span></div>
+    <div class="tw"><table><thead><tr><th>Time</th><th>Event</th><th>Source</th><th>Value</th><th>Detail</th></tr></thead><tbody id="evBody"></tbody></table></div>
+  </section>
+
+  <!-- CALIBRATION -->
+  <section class="card c4">
+    <div class="ct"><span>Calibration &amp; system</span><span class="badge b-mu" id="calBadge">—</span></div>
+    <div class="small" style="margin-bottom:8px">Calibration uses your three bulbs as a known load (no multimeter). Fit all bulbs, mains ON, then press Calibrate (about 15 s). The RTU switches the relays itself.</div>
+    <div class="row" style="margin-top:0"><button id="bCal">Calibrate</button><button class="gh sm" data-cmd='{"cmd":"CAL_SKIP"}'>Use estimates</button><button class="gh sm" id="bCalReset">Erase calibration</button></div>
+    <div class="row">
+      <span class="small">Bulb watts:</span>
+      <label class="small">B1<input type="number" id="sB1" style="width:56px"></label>
+      <label class="small">B2<input type="number" id="sB2" style="width:56px"></label>
+      <label class="small">B3<input type="number" id="sB3" style="width:56px"></label>
+      <button class="sm" id="bBulbs">Set</button>
+    </div>
+    <div class="small" style="margin-top:6px">Set the real bulb watts (printed on the bulb) <b>before</b> pressing Calibrate. B3 = 0 disables self-healing.</div>
+  </section>
+</main>
+
+<script>/*******************************************************************************
+ * Copyright (c) 2013, 2016 IBM Corp.
+ *
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v1.0
+ * and Eclipse Distribution License v1.0 which accompany this distribution.
+ *
+ * The Eclipse Public License is available at
+ *    http://www.eclipse.org/legal/epl-v10.html
+ * and the Eclipse Distribution License is available at
+ *   http://www.eclipse.org/org/documents/edl-v10.php.
+ *
+ *******************************************************************************/
+(function(t,q){"object"===typeof exports&&"object"===typeof module?module.exports=q():"function"===typeof define&&define.amd?define(q):"object"===typeof exports?exports=q():t.Paho=q()})(this,function(){return function(t){function q(a,b,c){b[c++]=a>>8;b[c++]=a%256;return c}function r(a,b,c,k){k=q(b,c,k);E(a,c,k);return k+b}function n(a){for(var b=0,c=0;c<a.length;c++){var k=a.charCodeAt(c);2047<k?(55296<=k&&56319>=k&&(c++,b++),b+=3):127<k?b+=2:b++}return b}function E(a,b,c){for(var k=0;k<a.length;k++){var e=
+    a.charCodeAt(k);if(55296<=e&&56319>=e){var g=a.charCodeAt(++k);if(isNaN(g))throw Error(f(h.MALFORMED_UNICODE,[e,g]));e=(e-55296<<10)+(g-56320)+65536}127>=e?b[c++]=e:(2047>=e?b[c++]=e>>6&31|192:(65535>=e?b[c++]=e>>12&15|224:(b[c++]=e>>18&7|240,b[c++]=e>>12&63|128),b[c++]=e>>6&63|128),b[c++]=e&63|128)}return b}function F(a,b,c){for(var k="",e,g=b;g<b+c;){e=a[g++];if(!(128>e)){var m=a[g++]-128;if(0>m)throw Error(f(h.MALFORMED_UTF,[e.toString(16),m.toString(16),""]));if(224>e)e=64*(e-192)+m;else{var d=
+    a[g++]-128;if(0>d)throw Error(f(h.MALFORMED_UTF,[e.toString(16),m.toString(16),d.toString(16)]));if(240>e)e=4096*(e-224)+64*m+d;else{var l=a[g++]-128;if(0>l)throw Error(f(h.MALFORMED_UTF,[e.toString(16),m.toString(16),d.toString(16),l.toString(16)]));if(248>e)e=262144*(e-240)+4096*m+64*d+l;else throw Error(f(h.MALFORMED_UTF,[e.toString(16),m.toString(16),d.toString(16),l.toString(16)]));}}}65535<e&&(e-=65536,k+=String.fromCharCode(55296+(e>>10)),e=56320+(e&1023));k+=String.fromCharCode(e)}return k}
+    var s=t.localStorage||function(){var a={};return{setItem:function(b,c){a[b]=c},getItem:function(b){return a[b]},removeItem:function(b){delete a[b]}}}(),A=function(a,b){for(var c in a)if(a.hasOwnProperty(c))if(b.hasOwnProperty(c)){if(typeof a[c]!==b[c])throw Error(f(h.INVALID_TYPE,[typeof a[c],c]));}else{c="Unknown property, "+c+". Valid properties are:";for(var k in b)b.hasOwnProperty(k)&&(c=c+" "+k);throw Error(c);}},u=function(a,b){return function(){return a.apply(b,arguments)}},h={OK:{code:0,text:"AMQJSC0000I OK."},
+    CONNECT_TIMEOUT:{code:1,text:"AMQJSC0001E Connect timed out."},SUBSCRIBE_TIMEOUT:{code:2,text:"AMQJS0002E Subscribe timed out."},UNSUBSCRIBE_TIMEOUT:{code:3,text:"AMQJS0003E Unsubscribe timed out."},PING_TIMEOUT:{code:4,text:"AMQJS0004E Ping timed out."},INTERNAL_ERROR:{code:5,text:"AMQJS0005E Internal error. Error Message: {0}, Stack trace: {1}"},CONNACK_RETURNCODE:{code:6,text:"AMQJS0006E Bad Connack return code:{0} {1}."},SOCKET_ERROR:{code:7,text:"AMQJS0007E Socket error:{0}."},SOCKET_CLOSE:{code:8,
+    text:"AMQJS0008I Socket closed."},MALFORMED_UTF:{code:9,text:"AMQJS0009E Malformed UTF data:{0} {1} {2}."},UNSUPPORTED:{code:10,text:"AMQJS0010E {0} is not supported by this browser."},INVALID_STATE:{code:11,text:"AMQJS0011E Invalid state {0}."},INVALID_TYPE:{code:12,text:"AMQJS0012E Invalid type {0} for {1}."},INVALID_ARGUMENT:{code:13,text:"AMQJS0013E Invalid argument {0} for {1}."},UNSUPPORTED_OPERATION:{code:14,text:"AMQJS0014E Unsupported operation."},INVALID_STORED_DATA:{code:15,text:"AMQJS0015E Invalid data in local storage key\x3d{0} value\x3d{1}."},
+    INVALID_MQTT_MESSAGE_TYPE:{code:16,text:"AMQJS0016E Invalid MQTT message type {0}."},MALFORMED_UNICODE:{code:17,text:"AMQJS0017E Malformed Unicode string:{0} {1}."},BUFFER_FULL:{code:18,text:"AMQJS0018E Message buffer is full, maximum buffer size: {0}."}},H={0:"Connection Accepted",1:"Connection Refused: unacceptable protocol version",2:"Connection Refused: identifier rejected",3:"Connection Refused: server unavailable",4:"Connection Refused: bad user name or password",5:"Connection Refused: not authorized"},
+    f=function(a,b){var c=a.text;if(b)for(var k,e,g=0;g<b.length;g++)if(k="{"+g+"}",e=c.indexOf(k),0<e)var h=c.substring(0,e),c=c.substring(e+k.length),c=h+b[g]+c;return c},B=[0,6,77,81,73,115,100,112,3],C=[0,4,77,81,84,84,4],p=function(a,b){this.type=a;for(var c in b)b.hasOwnProperty(c)&&(this[c]=b[c])};p.prototype.encode=function(){var a=(this.type&15)<<4,b=0,c=[],k=0,e;void 0!==this.messageIdentifier&&(b+=2);switch(this.type){case 1:switch(this.mqttVersion){case 3:b+=B.length+3;break;case 4:b+=C.length+
+    3}b+=n(this.clientId)+2;void 0!==this.willMessage&&(b+=n(this.willMessage.destinationName)+2,e=this.willMessage.payloadBytes,e instanceof Uint8Array||(e=new Uint8Array(h)),b+=e.byteLength+2);void 0!==this.userName&&(b+=n(this.userName)+2);void 0!==this.password&&(b+=n(this.password)+2);break;case 8:for(var a=a|2,g=0;g<this.topics.length;g++)c[g]=n(this.topics[g]),b+=c[g]+2;b+=this.requestedQos.length;break;case 10:a|=2;for(g=0;g<this.topics.length;g++)c[g]=n(this.topics[g]),b+=c[g]+2;break;case 6:a|=
+    2;break;case 3:this.payloadMessage.duplicate&&(a|=8);a=a|=this.payloadMessage.qos<<1;this.payloadMessage.retained&&(a|=1);var k=n(this.payloadMessage.destinationName),h=this.payloadMessage.payloadBytes,b=b+(k+2)+h.byteLength;h instanceof ArrayBuffer?h=new Uint8Array(h):h instanceof Uint8Array||(h=new Uint8Array(h.buffer))}var f=b,g=Array(1),d=0;do{var z=f%128,f=f>>7;0<f&&(z|=128);g[d++]=z}while(0<f&&4>d);f=g.length+1;b=new ArrayBuffer(b+f);d=new Uint8Array(b);d[0]=a;d.set(g,1);if(3==this.type)f=r(this.payloadMessage.destinationName,
+    k,d,f);else if(1==this.type){switch(this.mqttVersion){case 3:d.set(B,f);f+=B.length;break;case 4:d.set(C,f),f+=C.length}a=0;this.cleanSession&&(a=2);void 0!==this.willMessage&&(a=a|4|this.willMessage.qos<<3,this.willMessage.retained&&(a|=32));void 0!==this.userName&&(a|=128);void 0!==this.password&&(a|=64);d[f++]=a;f=q(this.keepAliveInterval,d,f)}void 0!==this.messageIdentifier&&(f=q(this.messageIdentifier,d,f));switch(this.type){case 1:f=r(this.clientId,n(this.clientId),d,f);void 0!==this.willMessage&&
+    (f=r(this.willMessage.destinationName,n(this.willMessage.destinationName),d,f),f=q(e.byteLength,d,f),d.set(e,f),f+=e.byteLength);void 0!==this.userName&&(f=r(this.userName,n(this.userName),d,f));void 0!==this.password&&r(this.password,n(this.password),d,f);break;case 3:d.set(h,f);break;case 8:for(g=0;g<this.topics.length;g++)f=r(this.topics[g],c[g],d,f),d[f++]=this.requestedQos[g];break;case 10:for(g=0;g<this.topics.length;g++)f=r(this.topics[g],c[g],d,f)}return b};var G=function(a,b){this._client=
+    a;this._keepAliveInterval=1E3*b;this.isReset=!1;var c=(new p(12)).encode(),k=function(a){return function(){return e.apply(a)}},e=function(){this.isReset?(this.isReset=!1,this._client._trace("Pinger.doPing","send PINGREQ"),this._client.socket.send(c),this.timeout=setTimeout(k(this),this._keepAliveInterval)):(this._client._trace("Pinger.doPing","Timed out"),this._client._disconnected(h.PING_TIMEOUT.code,f(h.PING_TIMEOUT)))};this.reset=function(){this.isReset=!0;clearTimeout(this.timeout);0<this._keepAliveInterval&&
+    (this.timeout=setTimeout(k(this),this._keepAliveInterval))};this.cancel=function(){clearTimeout(this.timeout)}},v=function(a,b,c,f){b||(b=30);this.timeout=setTimeout(function(a,b,c){return function(){return a.apply(b,c)}}(c,a,f),1E3*b);this.cancel=function(){clearTimeout(this.timeout)}},d=function(a,b,c,d,e){if(!("WebSocket"in t&&null!==t.WebSocket))throw Error(f(h.UNSUPPORTED,["WebSocket"]));if(!("ArrayBuffer"in t&&null!==t.ArrayBuffer))throw Error(f(h.UNSUPPORTED,["ArrayBuffer"]));this._trace("Paho.Client",
+    a,b,c,d,e);this.host=b;this.port=c;this.path=d;this.uri=a;this.clientId=e;this._wsuri=null;this._localKey=b+":"+c+("/mqtt"!=d?":"+d:"")+":"+e+":";this._msg_queue=[];this._buffered_msg_queue=[];this._sentMessages={};this._receivedMessages={};this._notify_msg_sent={};this._message_identifier=1;this._sequence=0;for(var g in s)0!==g.indexOf("Sent:"+this._localKey)&&0!==g.indexOf("Received:"+this._localKey)||this.restore(g)};d.prototype.host=null;d.prototype.port=null;d.prototype.path=null;d.prototype.uri=
+    null;d.prototype.clientId=null;d.prototype.socket=null;d.prototype.connected=!1;d.prototype.maxMessageIdentifier=65536;d.prototype.connectOptions=null;d.prototype.hostIndex=null;d.prototype.onConnected=null;d.prototype.onConnectionLost=null;d.prototype.onMessageDelivered=null;d.prototype.onMessageArrived=null;d.prototype.traceFunction=null;d.prototype._msg_queue=null;d.prototype._buffered_msg_queue=null;d.prototype._connectTimeout=null;d.prototype.sendPinger=null;d.prototype.receivePinger=null;d.prototype._reconnectInterval=
+    1;d.prototype._reconnecting=!1;d.prototype._reconnectTimeout=null;d.prototype.disconnectedPublishing=!1;d.prototype.disconnectedBufferSize=5E3;d.prototype.receiveBuffer=null;d.prototype._traceBuffer=null;d.prototype._MAX_TRACE_ENTRIES=100;d.prototype.connect=function(a){var b=this._traceMask(a,"password");this._trace("Client.connect",b,this.socket,this.connected);if(this.connected)throw Error(f(h.INVALID_STATE,["already connected"]));if(this.socket)throw Error(f(h.INVALID_STATE,["already connected"]));
+    this._reconnecting&&(this._reconnectTimeout.cancel(),this._reconnectTimeout=null,this._reconnecting=!1);this.connectOptions=a;this._reconnectInterval=1;this._reconnecting=!1;a.uris?(this.hostIndex=0,this._doConnect(a.uris[0])):this._doConnect(this.uri)};d.prototype.subscribe=function(a,b){this._trace("Client.subscribe",a,b);if(!this.connected)throw Error(f(h.INVALID_STATE,["not connected"]));var c=new p(8);c.topics=a.constructor===Array?a:[a];void 0===b.qos&&(b.qos=0);c.requestedQos=[];for(var d=
+    0;d<c.topics.length;d++)c.requestedQos[d]=b.qos;b.onSuccess&&(c.onSuccess=function(a){b.onSuccess({invocationContext:b.invocationContext,grantedQos:a})});b.onFailure&&(c.onFailure=function(a){b.onFailure({invocationContext:b.invocationContext,errorCode:a,errorMessage:f(a)})});b.timeout&&(c.timeOut=new v(this,b.timeout,b.onFailure,[{invocationContext:b.invocationContext,errorCode:h.SUBSCRIBE_TIMEOUT.code,errorMessage:f(h.SUBSCRIBE_TIMEOUT)}]));this._requires_ack(c);this._schedule_message(c)};d.prototype.unsubscribe=
+    function(a,b){this._trace("Client.unsubscribe",a,b);if(!this.connected)throw Error(f(h.INVALID_STATE,["not connected"]));var c=new p(10);c.topics=a.constructor===Array?a:[a];b.onSuccess&&(c.callback=function(){b.onSuccess({invocationContext:b.invocationContext})});b.timeout&&(c.timeOut=new v(this,b.timeout,b.onFailure,[{invocationContext:b.invocationContext,errorCode:h.UNSUBSCRIBE_TIMEOUT.code,errorMessage:f(h.UNSUBSCRIBE_TIMEOUT)}]));this._requires_ack(c);this._schedule_message(c)};d.prototype.send=
+    function(a){this._trace("Client.send",a);var b=new p(3);b.payloadMessage=a;if(this.connected)0<a.qos?this._requires_ack(b):this.onMessageDelivered&&(this._notify_msg_sent[b]=this.onMessageDelivered(b.payloadMessage)),this._schedule_message(b);else if(this._reconnecting&&this.disconnectedPublishing){if(Object.keys(this._sentMessages).length+this._buffered_msg_queue.length>this.disconnectedBufferSize)throw Error(f(h.BUFFER_FULL,[this.disconnectedBufferSize]));0<a.qos?this._requires_ack(b):(b.sequence=
+    ++this._sequence,this._buffered_msg_queue.unshift(b))}else throw Error(f(h.INVALID_STATE,["not connected"]));};d.prototype.disconnect=function(){this._trace("Client.disconnect");this._reconnecting&&(this._reconnectTimeout.cancel(),this._reconnectTimeout=null,this._reconnecting=!1);if(!this.socket)throw Error(f(h.INVALID_STATE,["not connecting or connected"]));var a=new p(14);this._notify_msg_sent[a]=u(this._disconnected,this);this._schedule_message(a)};d.prototype.getTraceLog=function(){if(null!==
+    this._traceBuffer){this._trace("Client.getTraceLog",new Date);this._trace("Client.getTraceLog in flight messages",this._sentMessages.length);for(var a in this._sentMessages)this._trace("_sentMessages ",a,this._sentMessages[a]);for(a in this._receivedMessages)this._trace("_receivedMessages ",a,this._receivedMessages[a]);return this._traceBuffer}};d.prototype.startTrace=function(){null===this._traceBuffer&&(this._traceBuffer=[]);this._trace("Client.startTrace",new Date,"1.1.0-2018-11-22T11:35:36Z")};d.prototype.stopTrace=
+    function(){delete this._traceBuffer};d.prototype._doConnect=function(a){this.connectOptions.useSSL&&(a=a.split(":"),a[0]="wss",a=a.join(":"));this._wsuri=a;this.connected=!1;this.socket=4>this.connectOptions.mqttVersion?new WebSocket(a,["mqttv3.1"]):new WebSocket(a,["mqtt"]);this.socket.binaryType="arraybuffer";this.socket.onopen=u(this._on_socket_open,this);this.socket.onmessage=u(this._on_socket_message,this);this.socket.onerror=u(this._on_socket_error,this);this.socket.onclose=u(this._on_socket_close,
+    this);this.sendPinger=new G(this,this.connectOptions.keepAliveInterval);this.receivePinger=new G(this,this.connectOptions.keepAliveInterval);this._connectTimeout&&(this._connectTimeout.cancel(),this._connectTimeout=null);this._connectTimeout=new v(this,this.connectOptions.timeout,this._disconnected,[h.CONNECT_TIMEOUT.code,f(h.CONNECT_TIMEOUT)])};d.prototype._schedule_message=function(a){this._msg_queue.unshift(a);this.connected&&this._process_queue()};d.prototype.store=function(a,b){var c={type:b.type,
+    messageIdentifier:b.messageIdentifier,version:1};switch(b.type){case 3:b.pubRecReceived&&(c.pubRecReceived=!0);c.payloadMessage={};for(var d="",e=b.payloadMessage.payloadBytes,g=0;g<e.length;g++)d=15>=e[g]?d+"0"+e[g].toString(16):d+e[g].toString(16);c.payloadMessage.payloadHex=d;c.payloadMessage.qos=b.payloadMessage.qos;c.payloadMessage.destinationName=b.payloadMessage.destinationName;b.payloadMessage.duplicate&&(c.payloadMessage.duplicate=!0);b.payloadMessage.retained&&(c.payloadMessage.retained=
+    !0);0===a.indexOf("Sent:")&&(void 0===b.sequence&&(b.sequence=++this._sequence),c.sequence=b.sequence);break;default:throw Error(f(h.INVALID_STORED_DATA,[a+this._localKey+b.messageIdentifier,c]));}s.setItem(a+this._localKey+b.messageIdentifier,JSON.stringify(c))};d.prototype.restore=function(a){var b=s.getItem(a),c=JSON.parse(b),d=new p(c.type,c);switch(c.type){case 3:for(var b=c.payloadMessage.payloadHex,e=new ArrayBuffer(b.length/2),e=new Uint8Array(e),g=0;2<=b.length;){var m=parseInt(b.substring(0,
+    2),16),b=b.substring(2,b.length);e[g++]=m}b=new w(e);b.qos=c.payloadMessage.qos;b.destinationName=c.payloadMessage.destinationName;c.payloadMessage.duplicate&&(b.duplicate=!0);c.payloadMessage.retained&&(b.retained=!0);d.payloadMessage=b;break;default:throw Error(f(h.INVALID_STORED_DATA,[a,b]));}0===a.indexOf("Sent:"+this._localKey)?(d.payloadMessage.duplicate=!0,this._sentMessages[d.messageIdentifier]=d):0===a.indexOf("Received:"+this._localKey)&&(this._receivedMessages[d.messageIdentifier]=d)};
+    d.prototype._process_queue=function(){for(var a=null;a=this._msg_queue.pop();)this._socket_send(a),this._notify_msg_sent[a]&&(this._notify_msg_sent[a](),delete this._notify_msg_sent[a])};d.prototype._requires_ack=function(a){var b=Object.keys(this._sentMessages).length;if(b>this.maxMessageIdentifier)throw Error("Too many messages:"+b);for(;void 0!==this._sentMessages[this._message_identifier];)this._message_identifier++;a.messageIdentifier=this._message_identifier;this._sentMessages[a.messageIdentifier]=
+    a;3===a.type&&this.store("Sent:",a);this._message_identifier===this.maxMessageIdentifier&&(this._message_identifier=1)};d.prototype._on_socket_open=function(){var a=new p(1,this.connectOptions);a.clientId=this.clientId;this._socket_send(a)};d.prototype._on_socket_message=function(a){this._trace("Client._on_socket_message",a.data);a=this._deframeMessages(a.data);for(var b=0;b<a.length;b+=1)this._handleMessage(a[b])};d.prototype._deframeMessages=function(a){a=new Uint8Array(a);var b=[];if(this.receiveBuffer){var c=
+    new Uint8Array(this.receiveBuffer.length+a.length);c.set(this.receiveBuffer);c.set(a,this.receiveBuffer.length);a=c;delete this.receiveBuffer}try{for(c=0;c<a.length;){var d;a:{var e=a,g=c,m=g,n=e[g],l=n>>4,z=n&15,g=g+1,x=void 0,D=0,q=1;do{if(g==e.length){d=[null,m];break a}x=e[g++];D+=(x&127)*q;q*=128}while(0!==(x&128));x=g+D;if(x>e.length)d=[null,m];else{var y=new p(l);switch(l){case 2:e[g++]&1&&(y.sessionPresent=!0);y.returnCode=e[g++];break;case 3:var m=z>>1&3,s=256*e[g]+e[g+1],g=g+2,t=F(e,g,s),
+    g=g+s;0<m&&(y.messageIdentifier=256*e[g]+e[g+1],g+=2);var r=new w(e.subarray(g,x));1==(z&1)&&(r.retained=!0);8==(z&8)&&(r.duplicate=!0);r.qos=m;r.destinationName=t;y.payloadMessage=r;break;case 4:case 5:case 6:case 7:case 11:y.messageIdentifier=256*e[g]+e[g+1];break;case 9:y.messageIdentifier=256*e[g]+e[g+1],g+=2,y.returnCode=e.subarray(g,x)}d=[y,x]}}var u=d[0],c=d[1];if(null!==u)b.push(u);else break}c<a.length&&(this.receiveBuffer=a.subarray(c))}catch(v){d="undefined"==v.hasOwnProperty("stack")?
+    v.stack.toString():"No Error Stack Available";this._disconnected(h.INTERNAL_ERROR.code,f(h.INTERNAL_ERROR,[v.message,d]));return}return b};d.prototype._handleMessage=function(a){this._trace("Client._handleMessage",a);try{switch(a.type){case 2:this._connectTimeout.cancel();this._reconnectTimeout&&this._reconnectTimeout.cancel();if(this.connectOptions.cleanSession){for(var b in this._sentMessages){var c=this._sentMessages[b];s.removeItem("Sent:"+this._localKey+c.messageIdentifier)}this._sentMessages=
+    {};for(b in this._receivedMessages){var d=this._receivedMessages[b];s.removeItem("Received:"+this._localKey+d.messageIdentifier)}this._receivedMessages={}}if(0===a.returnCode)this.connected=!0,this.connectOptions.uris&&(this.hostIndex=this.connectOptions.uris.length);else{this._disconnected(h.CONNACK_RETURNCODE.code,f(h.CONNACK_RETURNCODE,[a.returnCode,H[a.returnCode]]));break}a=[];for(var e in this._sentMessages)this._sentMessages.hasOwnProperty(e)&&a.push(this._sentMessages[e]);if(0<this._buffered_msg_queue.length)for(e=
+    null;e=this._buffered_msg_queue.pop();)a.push(e),this.onMessageDelivered&&(this._notify_msg_sent[e]=this.onMessageDelivered(e.payloadMessage));a=a.sort(function(a,b){return a.sequence-b.sequence});e=0;for(var g=a.length;e<g;e++)if(c=a[e],3==c.type&&c.pubRecReceived){var m=new p(6,{messageIdentifier:c.messageIdentifier});this._schedule_message(m)}else this._schedule_message(c);if(this.connectOptions.onSuccess)this.connectOptions.onSuccess({invocationContext:this.connectOptions.invocationContext});
+    c=!1;this._reconnecting&&(c=!0,this._reconnectInterval=1,this._reconnecting=!1);this._connected(c,this._wsuri);this._process_queue();break;case 3:this._receivePublish(a);break;case 4:if(c=this._sentMessages[a.messageIdentifier])if(delete this._sentMessages[a.messageIdentifier],s.removeItem("Sent:"+this._localKey+a.messageIdentifier),this.onMessageDelivered)this.onMessageDelivered(c.payloadMessage);break;case 5:if(c=this._sentMessages[a.messageIdentifier])c.pubRecReceived=!0,m=new p(6,{messageIdentifier:a.messageIdentifier}),
+    this.store("Sent:",c),this._schedule_message(m);break;case 6:d=this._receivedMessages[a.messageIdentifier];s.removeItem("Received:"+this._localKey+a.messageIdentifier);d&&(this._receiveMessage(d),delete this._receivedMessages[a.messageIdentifier]);var n=new p(7,{messageIdentifier:a.messageIdentifier});this._schedule_message(n);break;case 7:c=this._sentMessages[a.messageIdentifier];delete this._sentMessages[a.messageIdentifier];s.removeItem("Sent:"+this._localKey+a.messageIdentifier);if(this.onMessageDelivered)this.onMessageDelivered(c.payloadMessage);
+    break;case 9:if(c=this._sentMessages[a.messageIdentifier]){c.timeOut&&c.timeOut.cancel();if(128===a.returnCode[0]){if(c.onFailure)c.onFailure(a.returnCode)}else if(c.onSuccess)c.onSuccess(a.returnCode);delete this._sentMessages[a.messageIdentifier]}break;case 11:if(c=this._sentMessages[a.messageIdentifier])c.timeOut&&c.timeOut.cancel(),c.callback&&c.callback(),delete this._sentMessages[a.messageIdentifier];break;case 13:this.sendPinger.reset();break;case 14:this._disconnected(h.INVALID_MQTT_MESSAGE_TYPE.code,
+    f(h.INVALID_MQTT_MESSAGE_TYPE,[a.type]));break;default:this._disconnected(h.INVALID_MQTT_MESSAGE_TYPE.code,f(h.INVALID_MQTT_MESSAGE_TYPE,[a.type]))}}catch(l){c="undefined"==l.hasOwnProperty("stack")?l.stack.toString():"No Error Stack Available",this._disconnected(h.INTERNAL_ERROR.code,f(h.INTERNAL_ERROR,[l.message,c]))}};d.prototype._on_socket_error=function(a){this._reconnecting||this._disconnected(h.SOCKET_ERROR.code,f(h.SOCKET_ERROR,[a.data]))};d.prototype._on_socket_close=function(){this._reconnecting||
+    this._disconnected(h.SOCKET_CLOSE.code,f(h.SOCKET_CLOSE))};d.prototype._socket_send=function(a){if(1==a.type){var b=this._traceMask(a,"password");this._trace("Client._socket_send",b)}else this._trace("Client._socket_send",a);this.socket.send(a.encode());this.sendPinger.reset()};d.prototype._receivePublish=function(a){switch(a.payloadMessage.qos){case "undefined":case 0:this._receiveMessage(a);break;case 1:var b=new p(4,{messageIdentifier:a.messageIdentifier});this._schedule_message(b);this._receiveMessage(a);
+    break;case 2:this._receivedMessages[a.messageIdentifier]=a;this.store("Received:",a);a=new p(5,{messageIdentifier:a.messageIdentifier});this._schedule_message(a);break;default:throw Error("Invaild qos\x3d"+a.payloadMessage.qos);}};d.prototype._receiveMessage=function(a){if(this.onMessageArrived)this.onMessageArrived(a.payloadMessage)};d.prototype._connected=function(a,b){if(this.onConnected)this.onConnected(a,b)};d.prototype._reconnect=function(){this._trace("Client._reconnect");this.connected||(this._reconnecting=
+    !0,this.sendPinger.cancel(),this.receivePinger.cancel(),128>this._reconnectInterval&&(this._reconnectInterval*=2),this.connectOptions.uris?(this.hostIndex=0,this._doConnect(this.connectOptions.uris[0])):this._doConnect(this.uri))};d.prototype._disconnected=function(a,b){this._trace("Client._disconnected",a,b);if(void 0!==a&&this._reconnecting)this._reconnectTimeout=new v(this,this._reconnectInterval,this._reconnect);else if(this.sendPinger.cancel(),this.receivePinger.cancel(),this._connectTimeout&&
+    (this._connectTimeout.cancel(),this._connectTimeout=null),this._msg_queue=[],this._buffered_msg_queue=[],this._notify_msg_sent={},this.socket&&(this.socket.onopen=null,this.socket.onmessage=null,this.socket.onerror=null,this.socket.onclose=null,1===this.socket.readyState&&this.socket.close(),delete this.socket),this.connectOptions.uris&&this.hostIndex<this.connectOptions.uris.length-1)this.hostIndex++,this._doConnect(this.connectOptions.uris[this.hostIndex]);else if(void 0===a&&(a=h.OK.code,b=f(h.OK)),
+    this.connected){this.connected=!1;if(this.onConnectionLost)this.onConnectionLost({errorCode:a,errorMessage:b,reconnect:this.connectOptions.reconnect,uri:this._wsuri});a!==h.OK.code&&this.connectOptions.reconnect&&(this._reconnectInterval=1,this._reconnect())}else if(4===this.connectOptions.mqttVersion&&!1===this.connectOptions.mqttVersionExplicit)this._trace("Failed to connect V4, dropping back to V3"),this.connectOptions.mqttVersion=3,this.connectOptions.uris?(this.hostIndex=0,this._doConnect(this.connectOptions.uris[0])):
+    this._doConnect(this.uri);else if(this.connectOptions.onFailure)this.connectOptions.onFailure({invocationContext:this.connectOptions.invocationContext,errorCode:a,errorMessage:b})};d.prototype._trace=function(){if(this.traceFunction){var a=Array.prototype.slice.call(arguments),b;for(b in a)"undefined"!==typeof a[b]&&a.splice(b,1,JSON.stringify(a[b]));b=a.join("");this.traceFunction({severity:"Debug",message:b})}if(null!==this._traceBuffer)for(b=0,a=arguments.length;b<a;b++)this._traceBuffer.length==
+    this._MAX_TRACE_ENTRIES&&this._traceBuffer.shift(),0===b?this._traceBuffer.push(arguments[b]):"undefined"===typeof arguments[b]?this._traceBuffer.push(arguments[b]):this._traceBuffer.push("  "+JSON.stringify(arguments[b]))};d.prototype._traceMask=function(a,b){var c={},d;for(d in a)a.hasOwnProperty(d)&&(c[d]=d==b?"******":a[d]);return c};var w=function(a){var b;if("string"===typeof a||a instanceof ArrayBuffer||ArrayBuffer.isView(a)&&!(a instanceof DataView))b=a;else throw f(h.INVALID_ARGUMENT,[a,
+    "newPayload"]);var c,d=0,e=!1,g=!1;Object.defineProperties(this,{payloadString:{enumerable:!0,get:function(){return"string"===typeof b?b:F(b,0,b.length)}},payloadBytes:{enumerable:!0,get:function(){if("string"===typeof b){var a=new ArrayBuffer(n(b)),a=new Uint8Array(a);E(b,a,0);return a}return b}},destinationName:{enumerable:!0,get:function(){return c},set:function(a){if("string"===typeof a)c=a;else throw Error(f(h.INVALID_ARGUMENT,[a,"newDestinationName"]));}},qos:{enumerable:!0,get:function(){return d},
+    set:function(a){if(0===a||1===a||2===a)d=a;else throw Error("Invalid argument:"+a);}},retained:{enumerable:!0,get:function(){return e},set:function(a){if("boolean"===typeof a)e=a;else throw Error(f(h.INVALID_ARGUMENT,[a,"newRetained"]));}},topic:{enumerable:!0,get:function(){return c},set:function(a){c=a}},duplicate:{enumerable:!0,get:function(){return g},set:function(a){g=a}}})};return{Client:function(a,b,c,k){var e;if("string"!==typeof a)throw Error(f(h.INVALID_TYPE,[typeof a,"host"]));if(2==arguments.length){k=
+    b;e=a;var g=e.match(/^(wss?):\/\/((\[(.+)\])|([^\/]+?))(:(\d+))?(\/.*)$/);if(g)a=g[4]||g[2],b=parseInt(g[7]),c=g[8];else throw Error(f(h.INVALID_ARGUMENT,[a,"host"]));}else{3==arguments.length&&(k=c,c="/mqtt");if("number"!==typeof b||0>b)throw Error(f(h.INVALID_TYPE,[typeof b,"port"]));if("string"!==typeof c)throw Error(f(h.INVALID_TYPE,[typeof c,"path"]));e="ws://"+(-1!==a.indexOf(":")&&"["!==a.slice(0,1)&&"]"!==a.slice(-1)?"["+a+"]":a)+":"+b+c}for(var m=g=0;m<k.length;m++){var n=k.charCodeAt(m);
+    55296<=n&&56319>=n&&m++;g++}if("string"!==typeof k||65535<g)throw Error(f(h.INVALID_ARGUMENT,[k,"clientId"]));var l=new d(e,a,b,c,k);Object.defineProperties(this,{host:{get:function(){return a},set:function(){throw Error(f(h.UNSUPPORTED_OPERATION));}},port:{get:function(){return b},set:function(){throw Error(f(h.UNSUPPORTED_OPERATION));}},path:{get:function(){return c},set:function(){throw Error(f(h.UNSUPPORTED_OPERATION));}},uri:{get:function(){return e},set:function(){throw Error(f(h.UNSUPPORTED_OPERATION));
+    }},clientId:{get:function(){return l.clientId},set:function(){throw Error(f(h.UNSUPPORTED_OPERATION));}},onConnected:{get:function(){return l.onConnected},set:function(a){if("function"===typeof a)l.onConnected=a;else throw Error(f(h.INVALID_TYPE,[typeof a,"onConnected"]));}},disconnectedPublishing:{get:function(){return l.disconnectedPublishing},set:function(a){l.disconnectedPublishing=a}},disconnectedBufferSize:{get:function(){return l.disconnectedBufferSize},set:function(a){l.disconnectedBufferSize=
+    a}},onConnectionLost:{get:function(){return l.onConnectionLost},set:function(a){if("function"===typeof a)l.onConnectionLost=a;else throw Error(f(h.INVALID_TYPE,[typeof a,"onConnectionLost"]));}},onMessageDelivered:{get:function(){return l.onMessageDelivered},set:function(a){if("function"===typeof a)l.onMessageDelivered=a;else throw Error(f(h.INVALID_TYPE,[typeof a,"onMessageDelivered"]));}},onMessageArrived:{get:function(){return l.onMessageArrived},set:function(a){if("function"===typeof a)l.onMessageArrived=
+    a;else throw Error(f(h.INVALID_TYPE,[typeof a,"onMessageArrived"]));}},trace:{get:function(){return l.traceFunction},set:function(a){if("function"===typeof a)l.traceFunction=a;else throw Error(f(h.INVALID_TYPE,[typeof a,"onTrace"]));}}});this.connect=function(a){a=a||{};A(a,{timeout:"number",userName:"string",password:"string",willMessage:"object",keepAliveInterval:"number",cleanSession:"boolean",useSSL:"boolean",invocationContext:"object",onSuccess:"function",onFailure:"function",hosts:"object",
+    ports:"object",reconnect:"boolean",mqttVersion:"number",mqttVersionExplicit:"boolean",uris:"object"});void 0===a.keepAliveInterval&&(a.keepAliveInterval=60);if(4<a.mqttVersion||3>a.mqttVersion)throw Error(f(h.INVALID_ARGUMENT,[a.mqttVersion,"connectOptions.mqttVersion"]));void 0===a.mqttVersion?(a.mqttVersionExplicit=!1,a.mqttVersion=4):a.mqttVersionExplicit=!0;if(void 0!==a.password&&void 0===a.userName)throw Error(f(h.INVALID_ARGUMENT,[a.password,"connectOptions.password"]));if(a.willMessage){if(!(a.willMessage instanceof
+    w))throw Error(f(h.INVALID_TYPE,[a.willMessage,"connectOptions.willMessage"]));a.willMessage.stringPayload=null;if("undefined"===typeof a.willMessage.destinationName)throw Error(f(h.INVALID_TYPE,[typeof a.willMessage.destinationName,"connectOptions.willMessage.destinationName"]));}"undefined"===typeof a.cleanSession&&(a.cleanSession=!0);if(a.hosts){if(!(a.hosts instanceof Array))throw Error(f(h.INVALID_ARGUMENT,[a.hosts,"connectOptions.hosts"]));if(1>a.hosts.length)throw Error(f(h.INVALID_ARGUMENT,
+    [a.hosts,"connectOptions.hosts"]));for(var b=!1,d=0;d<a.hosts.length;d++){if("string"!==typeof a.hosts[d])throw Error(f(h.INVALID_TYPE,[typeof a.hosts[d],"connectOptions.hosts["+d+"]"]));if(/^(wss?):\/\/((\[(.+)\])|([^\/]+?))(:(\d+))?(\/.*)$/.test(a.hosts[d]))if(0===d)b=!0;else{if(!b)throw Error(f(h.INVALID_ARGUMENT,[a.hosts[d],"connectOptions.hosts["+d+"]"]));}else if(b)throw Error(f(h.INVALID_ARGUMENT,[a.hosts[d],"connectOptions.hosts["+d+"]"]));}if(b)a.uris=a.hosts;else{if(!a.ports)throw Error(f(h.INVALID_ARGUMENT,
+    [a.ports,"connectOptions.ports"]));if(!(a.ports instanceof Array))throw Error(f(h.INVALID_ARGUMENT,[a.ports,"connectOptions.ports"]));if(a.hosts.length!==a.ports.length)throw Error(f(h.INVALID_ARGUMENT,[a.ports,"connectOptions.ports"]));a.uris=[];for(d=0;d<a.hosts.length;d++){if("number"!==typeof a.ports[d]||0>a.ports[d])throw Error(f(h.INVALID_TYPE,[typeof a.ports[d],"connectOptions.ports["+d+"]"]));var b=a.hosts[d],g=a.ports[d];e="ws://"+(-1!==b.indexOf(":")?"["+b+"]":b)+":"+g+c;a.uris.push(e)}}}l.connect(a)};
+    this.subscribe=function(a,b){if("string"!==typeof a&&a.constructor!==Array)throw Error("Invalid argument:"+a);b=b||{};A(b,{qos:"number",invocationContext:"object",onSuccess:"function",onFailure:"function",timeout:"number"});if(b.timeout&&!b.onFailure)throw Error("subscribeOptions.timeout specified with no onFailure callback.");if("undefined"!==typeof b.qos&&0!==b.qos&&1!==b.qos&&2!==b.qos)throw Error(f(h.INVALID_ARGUMENT,[b.qos,"subscribeOptions.qos"]));l.subscribe(a,b)};this.unsubscribe=function(a,
+    b){if("string"!==typeof a&&a.constructor!==Array)throw Error("Invalid argument:"+a);b=b||{};A(b,{invocationContext:"object",onSuccess:"function",onFailure:"function",timeout:"number"});if(b.timeout&&!b.onFailure)throw Error("unsubscribeOptions.timeout specified with no onFailure callback.");l.unsubscribe(a,b)};this.send=function(a,b,c,d){var e;if(0===arguments.length)throw Error("Invalid argument.length");if(1==arguments.length){if(!(a instanceof w)&&"string"!==typeof a)throw Error("Invalid argument:"+
+    typeof a);e=a;if("undefined"===typeof e.destinationName)throw Error(f(h.INVALID_ARGUMENT,[e.destinationName,"Message.destinationName"]));}else e=new w(b),e.destinationName=a,3<=arguments.length&&(e.qos=c),4<=arguments.length&&(e.retained=d);l.send(e)};this.publish=function(a,b,c,d){var e;if(0===arguments.length)throw Error("Invalid argument.length");if(1==arguments.length){if(!(a instanceof w)&&"string"!==typeof a)throw Error("Invalid argument:"+typeof a);e=a;if("undefined"===typeof e.destinationName)throw Error(f(h.INVALID_ARGUMENT,
+    [e.destinationName,"Message.destinationName"]));}else e=new w(b),e.destinationName=a,3<=arguments.length&&(e.qos=c),4<=arguments.length&&(e.retained=d);l.send(e)};this.disconnect=function(){l.disconnect()};this.getTraceLog=function(){return l.getTraceLog()};this.startTrace=function(){l.startTrace()};this.stopTrace=function(){l.stopTrace()};this.isConnected=function(){return l.connected}},Message:w}}("undefined"!==typeof global?global:"undefined"!==typeof self?self:"undefined"!==typeof window?window:
+    {})});</script>
+<script>
+"use strict";
+// ============================ helpers ============================
+const $ = id => document.getElementById(id);
+const fmt = (x, d) => (x === undefined || x === null || isNaN(x)) ? '—' : Number(x).toFixed(d);
+const TOP = {tele:'substation/telemetry', solar:'substation/solar', status:'substation/status', event:'substation/event', wave:'substation/wave', set:'substation/settings', forecast:'substation/forecast', cmd:'substation/command'};
+let client = null, demo = null, lastTeleAt = 0;
+const S = { set:{is_f:0.8,tms_f:0.1,is_i:1.2,tms_i:0.25,inst_mult:8,reset_s:2,bulb1:60,bulb2:60,bulb3:60}, tele:null, solar:null };
+const trend = { t:[], inc:[], f1:[], f2:[] };
+let events = [];
+let wave = null, wavePend = {};
+
+function setBadge(el, txt, cls){ el.textContent = txt; el.className = 'badge ' + cls; }
+function pub(obj){
+  const msg = JSON.stringify(obj);
+  if (demo) { demo.command(obj); return; }
+  if (!client || !client.isConnected()) { flash('Not connected to the broker'); return; }
+  const m = new Paho.Message(msg); m.destinationName = TOP.cmd; m.qos = 0; client.send(m);
+}
+let flashT = null;
+function flash(t){ $('connMsg').textContent = t; clearTimeout(flashT); flashT = setTimeout(()=>$('connMsg').textContent='', 4000); }
+
+// ============================ MQTT ============================
+function connect(){
+  if (demo) stopDemo();
+  const host = $('host').value.trim(), port = parseInt($('port').value) || 9001;
+  localStorage.setItem('rtu_conn', JSON.stringify({host, port, path:$('path').value, ssl:$('ssl').checked, user:$('user').value}));
+  if (client && client.isConnected()) { try{client.disconnect();}catch(e){} }
+  client = new Paho.Client(host, port, $('path').value || '/mqtt', 'dash_' + Math.random().toString(36).slice(2, 8));
+  setConn('wn', 'Connecting…');
+  client.onConnectionLost = r => { setConn('er', 'Connection lost'); setNode('wn', 'Node unknown'); setTimeout(()=>{ if(!demo) connect(); }, 4000); };
+  client.onMessageArrived = m => { try { route(m.destinationName, JSON.parse(m.payloadString)); } catch(e){ console.warn('bad message', e); } };
+  const opt = { timeout:8, useSSL:$('ssl').checked,
+    onSuccess: () => { setConn('ok', 'Broker connected'); [TOP.tele, TOP.solar, TOP.status, TOP.event, TOP.wave, TOP.set, TOP.forecast].forEach(t => client.subscribe(t));
+                       pub({cmd:'TIME', t:Math.floor(Date.now()/1000)}); },
+    onFailure: e => setConn('er', 'Connect failed: ' + (e.errorMessage || 'check IP/port/WebSocket listener')) };
+  if ($('user').value) { opt.userName = $('user').value; opt.password = $('pass').value; }
+  client.connect(opt);
+}
+function setConn(c, t){ $('dBroker').className = 'dot ' + c; $('tBroker').textContent = t; }
+function setNode(c, t){ $('dNode').className = 'dot ' + c; $('tNode').textContent = t; }
+
+function route(topic, d){
+  if (topic === TOP.tele) onTele(d);
+  else if (topic === TOP.solar) onSolar(d);
+  else if (topic === TOP.status) { if (d.status === 'ONLINE') setNode('ok', 'Node online'); else setNode('er', 'Node OFFLINE'); }
+  else if (topic === TOP.event) onEvent(d);
+  else if (topic === TOP.wave) onWave(d);
+  else if (topic === TOP.set) onSettings(d);
+  else if (topic === TOP.forecast) onForecast(d);
+}
+
+// ============================ telemetry ============================
+function accBar(id, tid, a){
+  const p = Math.max(0, Math.min(1, a || 0));
+  $(id).style.width = (p * 100) + '%';
+  $(tid).textContent = p > 0 ? '(' + Math.round(p * 100) + ' % to trip)' : '(idle)';
+}
+function feederBadge(el, f){
+  if (f.relay) setBadge(el, 'CLOSED', 'b-ok');
+  else if (f.fault) setBadge(el, 'TRIPPED ' + (f.fault_code || ''), 'b-er');
+  else setBadge(el, 'OPEN', 'b-wn');
+}
+function onTele(t){
+  S.tele = t; lastTeleAt = Date.now(); setNode('ok', 'Node online');
+  $('chMode').textContent = 'MODE ' + t.mode; 
+  $('chMode').style.color = t.mode === 'RUN' ? 'var(--ok)' : 'var(--wn)';
+  const bn = $('banner');
+  if (t.mode === 'SETUP') { bn.className = ''; bn.style.display = 'block'; bn.innerHTML = '<b>Not calibrated.</b> Fit all three bulbs, switch mains ON and press <b>Calibrate</b> (bottom right). Protection is off until calibration finishes.'; }
+  else if (t.mode === 'CALIBRATING') { bn.className = ''; bn.style.display = 'block'; bn.innerHTML = '<b>Calibrating…</b> The RTU is switching the relays by itself. Do not touch the bulbs (about 15 s).'; }
+  else if (t.cal === 1) { bn.className = ''; bn.style.display = 'block'; bn.innerHTML = '<b>Estimated calibration in use</b>: currents may be inaccurate. Press Calibrate for a proper one.'; }
+  else if (t.inject > 0) { bn.className = 'er'; bn.style.display = 'block'; bn.innerHTML = '<b>TEST FAULT active</b> ×' + fmt(t.inj_mult, 1) + ' on feeder ' + t.inject + ' (software-injected, not a real short).'; }
+  else bn.style.display = 'none';
+  $('incV').textContent = fmt(t.incomer.v, 1); $('incI').textContent = fmt(t.incomer.i, 3); $('incW').textContent = fmt(t.incomer.w, 0); $('incPF').textContent = fmt(t.incomer.pf, 2);
+  [['f1', t.feeder1], ['f2', t.feeder2]].forEach(([k, f]) => {
+    $(k + 'I').textContent = fmt(f.i, 3); $(k + 'W').textContent = fmt(f.w, 0); $(k + 'PF').textContent = fmt(f.pf, 2); $(k + 'Wh').textContent = fmt(f.wh, 2);
+    feederBadge($('b' + k.toUpperCase()), f); accBar(k + 'Acc', k + 'AccT', f.idmt);
+  });
+  accBar('incAcc', 'incAccT', t.idmt_inc);
+  setBadge($('bInc'), t.global_fault ? 'FEEDER TRIPPED' : (t.ai_anomaly ? 'ANOMALY' : 'NORMAL'), t.global_fault ? 'b-er' : (t.ai_anomaly ? 'b-wn' : 'b-ok'));
+  setBadge($('injBadge'), t.inject > 0 ? 'TEST FAULT ×' + fmt(t.inj_mult, 1) + ' on F' + t.inject : 'no test fault', t.inject > 0 ? 'b-er' : 'b-mu');
+  $('aiS').textContent = t.ai_anomaly ? 'ANOMALY' : 'normal'; $('aiS').style.color = t.ai_anomaly ? 'var(--wn)' : 'var(--ok)';
+  $('aiM').textContent = fmt(t.ai_mean, 0) + ' / ' + fmt(t.ai_sigma, 1);
+  setBadge($('calBadge'), ['not calibrated', 'estimated', 'calibrated'][t.cal] || '—', t.cal === 2 ? 'b-ok' : (t.cal === 1 ? 'b-wn' : 'b-er'));
+  $('sysInfo').textContent = 'Node ' + t.node + ' · WiFi ' + t.rssi + ' dBm';
+  renderHeal(t);
+  const ts = Date.now();
+  trend.t.push(ts); trend.inc.push(t.incomer.i); trend.f1.push(t.feeder1.i); trend.f2.push(t.feeder2.i);
+  while (trend.t.length > 150) { trend.t.shift(); trend.inc.shift(); trend.f1.shift(); trend.f2.shift(); }
+  drawTrend(); drawTCC();
+}
+function onSolar(s){
+  S.solar = s; $('solV').textContent = fmt(s.solar_v, 2) + ' V'; $('solW').textContent = fmt(s.solar_w * 1000, 0) + ' mW  ·  ' + fmt(s.solar_i * 1000, 0) + ' mA';
+  $('solS').textContent = s.solar_active ? 'LOADED' : 'idle'; $('solS').style.color = s.solar_active ? 'var(--wn)' : 'var(--mu)';
+}
+function onSettings(s){
+  Object.assign(S.set, s);
+  const set = (id, v) => { const e = $(id); if (document.activeElement !== e) e.value = v; };
+  set('sIsF', s.is_f); set('sTmsF', s.tms_f); set('sIsI', s.is_i); set('sTmsI', s.tms_i); set('sB1', s.bulb1); set('sB2', s.bulb2); set('sB3', s.bulb3);
+  drawTCC();
+}
+
+// ============================ self-healing view ============================
+function renderHeal(t){
+  const g = '#10b981', r = '#ef4444', m = '#7d8ca6';
+  const f1c = t.feeder1.relay, f2c = t.feeder2.relay;
+  $('hL1').setAttribute('stroke', f1c ? g : r); $('hR1').setAttribute('stroke', f1c ? g : r); $('hB1').setAttribute('fill', f1c ? 'rgba(250,204,21,.55)' : '#0d1426');
+  $('hL2').setAttribute('stroke', f2c ? g : r); $('hR2').setAttribute('stroke', f2c ? g : r); $('hB2').setAttribute('fill', f2c ? 'rgba(250,204,21,.55)' : '#0d1426');
+  // tie wire: critical load on F1 (R4 off) or F2 (R4 on)
+  const on = t.r4; 
+  const live = on ? f2c : f1c;
+  $('hB3L').setAttribute('stroke', live ? g : r);
+  $('hB3').setAttribute('fill', live ? 'rgba(250,204,21,.55)' : '#0d1426');
+  $('hB3L').setAttribute('y1', on ? 130 : 78); $('hB3L').setAttribute('x1', 215);
+  $('hTie').setAttribute('stroke', on ? m : g); $('hTie2').setAttribute('stroke', on ? g : m);
+  const s1 = !f1c && t.feeder1.fault, s2 = t.r4, s3 = t.transferred;
+  $('st1').className = 'step ' + (s1 ? 'bad' : ''); $('st2').className = 'step ' + (s2 ? 'on' : ''); $('st3').className = 'step ' + (s3 ? 'on' : '');
+  $('healMs').textContent = s3 ? '→ ' + fmt(t.heal_ms, 0) + ' ms after the trip' : '';
+  if (s3) setBadge($('healBadge'), 'RESTORED', 'b-ok'); else if (s2) setBadge($('healBadge'), 'TRANSFERRING', 'b-wn'); else if (s1) setBadge($('healBadge'), 'FEEDER 1 OUT', 'b-er'); else setBadge($('healBadge'), 'idle', 'b-mu');
+}
+
+// ============================ events ============================
+function evTime(e){
+  if (e.t > 1.6e9) { const d = new Date(e.t * 1000 + (e.ms || 0)); return d.toLocaleTimeString('en-GB', {hour12:false}) + '.' + String(e.ms || 0).padStart(3, '0'); }
+  return 'up ' + e.t + '.' + String(e.ms || 0).padStart(3, '0') + ' s';
+}
+function onEvent(e){ events.unshift(e); if (events.length > 400) events.pop(); renderEvents(); }
+function renderEvents(){
+  const only = $('evWarn').checked, rows = [];
+  for (const e of events) {
+    if (only && e.severity === 'INFO') continue;
+    rows.push('<tr class="' + e.severity + '"><td class="mono">' + evTime(e) + '</td><td>' + e.type + '</td><td>' + e.source + '</td><td class="mono">' + fmt(e.value, 2) + '</td><td>' + e.detail + '</td></tr>');
+    if (rows.length > 120) break;
+  }
+  $('evBody').innerHTML = rows.join('');
+}
+function download(name, text){ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'text/csv'})); a.download = name; a.click(); }
+
+// ============================ disturbance recorder ============================
+function onWave(d){
+  if (d.meta) { wavePend[d.id] = { meta:d, ch:{v:[], i_inc:[], i_f1:[], i_f2:[]}, got:0 }; return; }
+  const p = wavePend[d.id]; if (!p) return;
+  p.ch[d.ch][d.w] = d.d; p.got++;
+  if (p.got >= p.meta.wins * 4) {
+    const flat = {}; for (const k in p.ch) flat[k] = [].concat(...p.ch[k]);
+    wave = { meta:p.meta, ch:flat }; delete wavePend[d.id]; drawWave();
+  }
+}
+function drawWave(){
+  const cv = $('wave'); if (!wave) { return; }
+  const m = wave.meta, n = m.pts * m.wins, dtms = m.dt_us / 1000;
+  const x = Array.from({length:n}, (_, i) => (i - m.trip_pt) * dtms);
+  const v = wave.ch.v.map(q => q / m.sv);
+  const sel = {}; document.querySelectorAll('.wch').forEach(c => sel[c.dataset.ch] = c.checked);
+  const ser = [];
+  if (sel.i_inc) ser.push({x, y:wave.ch.i_inc.map(q => q / m.si), color:'#3b82f6', label:'Incomer I'});
+  if (sel.i_f1)  ser.push({x, y:wave.ch.i_f1.map(q => q / m.si), color:'#10b981', label:'Feeder 1 I'});
+  if (sel.i_f2)  ser.push({x, y:wave.ch.i_f2.map(q => q / m.si), color:'#f59e0b', label:'Feeder 2 I'});
+  const t = new Date(m.t * 1000 + m.ms);
+  $('waveInfo').textContent = '#' + m.id + ' · ' + m.label + ' · ' + (m.t > 1.6e9 ? t.toLocaleTimeString('en-GB', {hour12:false}) + '.' + String(m.ms).padStart(3, '0') : 'no clock') + ' · ' + n + ' samples · ' + (1e6 / m.dt_us / 50).toFixed(0) + ' samples per cycle';
+  const h = cv.clientHeight || 330;
+  const ctx = prep(cv), W = cv.clientWidth;
+  chart(ctx, 0, 0, W, h * 0.4 - 4, {series:[{x, y:v, color:'#a78bfa', label:'Voltage (V)'}], marks:[{x:0, label:'TRIP'}], yLabel:'volts', hideX:true});
+  chart(ctx, 0, h * 0.4 + 4, W, h * 0.6 - 4, {series:ser, marks:[{x:0, label:'TRIP'}], yLabel:'amps', xLabel:'ms relative to trip'});
+  const pk = (a) => Math.max(...a.map(Math.abs)).toFixed(2);
+  $('waveStats').textContent = 'Peak: incomer ' + pk(wave.ch.i_inc.map(q => q / m.si)) + ' A · feeder 1 ' + pk(wave.ch.i_f1.map(q => q / m.si)) + ' A · feeder 2 ' + pk(wave.ch.i_f2.map(q => q / m.si)) + ' A';
+}
+function waveCsv(){
+  if (!wave) return flash('No recording yet');
+  const m = wave.meta; let s = 'time_ms,v_volts,i_inc_A,i_f1_A,i_f2_A\n';
+  for (let i = 0; i < wave.ch.v.length; i++) s += ((i - m.trip_pt) * m.dt_us / 1000).toFixed(3) + ',' + (wave.ch.v[i] / m.sv).toFixed(1) + ',' + (wave.ch.i_inc[i] / m.si).toFixed(2) + ',' + (wave.ch.i_f1[i] / m.si).toFixed(2) + ',' + (wave.ch.i_f2[i] / m.si).toFixed(2) + '\n';
+  download('fault_record_' + m.id + '.csv', s);
+}
+
+// ============================ drawing ============================
+function prep(cv){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); return ctx;
+}
+function niceTicks(lo, hi, n){
+  const span = hi - lo || 1, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  const st = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p, out = [];
+  for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(+v.toFixed(10)); return out;
+}
+function chart(ctx, X, Y, W, H, o){
+  const L = 46, R = 10, T = 8, B = o.hideX ? 8 : 30, pw = W - L - R, ph = H - T - B;
+  let xs = [], ys = []; o.series.forEach(s => { xs = xs.concat(s.x); ys = ys.concat(s.y); });
+  if (!xs.length) return;
+  const x0 = o.x0 !== undefined ? o.x0 : Math.min(...xs), x1 = o.x1 !== undefined ? o.x1 : Math.max(...xs);
+  let y0 = o.y0 !== undefined ? o.y0 : Math.min(...ys), y1 = o.y1 !== undefined ? o.y1 : Math.max(...ys);
+  if (y1 - y0 < 1e-6) { y1 += 0.5; y0 -= 0.5; }
+  const pad = (y1 - y0) * 0.08; if (o.y0 === undefined) y0 -= pad; if (o.y1 === undefined) y1 += pad;
+  const px = v => X + L + (v - x0) / ((x1 - x0) || 1) * pw, py = v => Y + T + ph - (v - y0) / (y1 - y0) * ph;
+  ctx.font = '10px Consolas, monospace'; ctx.lineWidth = 1;
+  niceTicks(y0, y1, 5).forEach(v => { ctx.strokeStyle = '#1e2a47'; ctx.beginPath(); ctx.moveTo(X + L, py(v)); ctx.lineTo(X + L + pw, py(v)); ctx.stroke(); ctx.fillStyle = '#7d8ca6'; ctx.textAlign = 'right'; ctx.fillText(v.toFixed(Math.abs(v) < 10 ? 2 : 0), X + L - 4, py(v) + 3); });
+  if (!o.hideX) niceTicks(x0, x1, 7).forEach(v => { ctx.strokeStyle = '#1e2a47'; ctx.beginPath(); ctx.moveTo(px(v), Y + T); ctx.lineTo(px(v), Y + T + ph); ctx.stroke(); ctx.fillStyle = '#7d8ca6'; ctx.textAlign = 'center'; ctx.fillText(o.xFmt ? o.xFmt(v) : v.toFixed(0), px(v), Y + T + ph + 12); });
+  ctx.strokeStyle = '#26365a'; ctx.strokeRect(X + L, Y + T, pw, ph);
+  if (y0 < 0 && y1 > 0) { ctx.strokeStyle = '#33456e'; ctx.beginPath(); ctx.moveTo(X + L, py(0)); ctx.lineTo(X + L + pw, py(0)); ctx.stroke(); }
+  o.series.forEach(s => { ctx.strokeStyle = s.color; ctx.lineWidth = 1.6; ctx.beginPath(); s.x.forEach((xv, i) => { const a = px(xv), b = py(s.y[i]); i ? ctx.lineTo(a, b) : ctx.moveTo(a, b); }); ctx.stroke(); });
+  (o.marks || []).forEach(mk => { if (mk.x < x0 || mk.x > x1) return; ctx.strokeStyle = '#ef4444'; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(px(mk.x), Y + T); ctx.lineTo(px(mk.x), Y + T + ph); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = '#ef4444'; ctx.textAlign = 'left'; ctx.fillText(mk.label, px(mk.x) + 4, Y + T + 11); });
+  let lx = X + L + 8; ctx.textAlign = 'left';
+  o.series.forEach(s => { if (!s.label) return; ctx.fillStyle = s.color; ctx.fillRect(lx, Y + T + ph - 14, 10, 3); ctx.fillStyle = '#c7d2e5'; ctx.fillText(s.label, lx + 14, Y + T + ph - 10); lx += ctx.measureText(s.label).width + 34; });
+  if (o.yLabel) { ctx.save(); ctx.translate(X + 11, Y + T + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillStyle = '#7d8ca6'; ctx.textAlign = 'center'; ctx.fillText(o.yLabel, 0, 0); ctx.restore(); }
+  if (o.xLabel) { ctx.fillStyle = '#7d8ca6'; ctx.textAlign = 'center'; ctx.fillText(o.xLabel, X + L + pw / 2, Y + H - 2); }
+}
+function drawTrend(){
+  const cv = $('trend'), ctx = prep(cv); if (trend.t.length < 2) return;
+  const now = trend.t[trend.t.length - 1], x = trend.t.map(t => (t - now) / 1000);
+  chart(ctx, 0, 0, cv.clientWidth, cv.clientHeight, { x0:Math.min(-30, x[0]), x1:0, y0:0, xLabel:'seconds ago', yLabel:'amps',
+    series:[{x, y:trend.inc, color:'#3b82f6', label:'Incomer'}, {x, y:trend.f1, color:'#10b981', label:'Feeder 1'}, {x, y:trend.f2, color:'#f59e0b', label:'Feeder 2'}] });
+}
+
+// log-log time/current characteristic
+function idmtT(I, Is, tms){ const r = I / Is; if (r <= 1.0001) return Infinity; return tms * 0.14 / (Math.pow(r, 0.02) - 1); }
+function drawTCC(){
+  const cv = $('tcc'), ctx = prep(cv), W = cv.clientWidth, H = cv.clientHeight;
+  const L = 50, R = 12, T = 10, B = 30, pw = W - L - R, ph = H - T - B;
+  const set = S.set, xmin = 0.2, xmax = 20, ymin = 0.03, ymax = 100;
+  const px = v => L + (Math.log10(v) - Math.log10(xmin)) / (Math.log10(xmax) - Math.log10(xmin)) * pw;
+  const py = v => T + ph - (Math.log10(v) - Math.log10(ymin)) / (Math.log10(ymax) - Math.log10(ymin)) * ph;
+  ctx.font = '10px Consolas, monospace'; ctx.lineWidth = 1;
+  [0.2, 0.5, 1, 2, 5, 10, 20].forEach(v => { ctx.strokeStyle = '#1e2a47'; ctx.beginPath(); ctx.moveTo(px(v), T); ctx.lineTo(px(v), T + ph); ctx.stroke(); ctx.fillStyle = '#7d8ca6'; ctx.textAlign = 'center'; ctx.fillText(v + ' A', px(v), T + ph + 13); });
+  [0.03, 0.1, 0.3, 1, 3, 10, 30, 100].forEach(v => { ctx.strokeStyle = '#1e2a47'; ctx.beginPath(); ctx.moveTo(L, py(v)); ctx.lineTo(L + pw, py(v)); ctx.stroke(); ctx.fillStyle = '#7d8ca6'; ctx.textAlign = 'right'; ctx.fillText(v + ' s', L - 4, py(v) + 3); });
+  ctx.strokeStyle = '#26365a'; ctx.strokeRect(L, T, pw, ph);
+  const curve = (Is, tms, color, label) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); let st = false;
+    const ilim = Is * set.inst_mult;
+    for (let I = Is * 1.02; I <= ilim; I *= 1.03) { const t = idmtT(I, Is, tms); if (t > ymax || t < ymin) continue; const a = px(I), b = py(t); st ? ctx.lineTo(a, b) : ctx.moveTo(a, b); st = true; }
+    ctx.lineTo(px(ilim), py(ymin)); ctx.stroke();
+    ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(px(Is), T + ph); ctx.lineTo(px(Is), py(Math.min(ymax, idmtT(Is * 1.02, Is, tms)))); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = color; ctx.textAlign = 'left'; ctx.fillText(label, px(Is * 1.5) + 6, py(Math.max(ymin * 1.2, Math.min(ymax / 2, idmtT(Is * 1.5, Is, tms)))) - 4);
+  };
+  curve(set.is_f, set.tms_f, '#10b981', 'FEEDER');
+  curve(set.is_i, set.tms_i, '#3b82f6', 'INCOMER (backup)');
+  const t = S.tele; let note = '';
+  if (t) {
+    const pts = [[t.feeder1.i, '#10b981', 'F1', set.is_f, set.tms_f], [t.incomer.i, '#3b82f6', 'INC', set.is_i, set.tms_i]];
+    pts.forEach(([I, c, nm, Is, tms]) => {
+      if (I < xmin) return; ctx.strokeStyle = c; ctx.setLineDash([2, 3]); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(px(Math.min(I, xmax)), T); ctx.lineTo(px(Math.min(I, xmax)), T + ph); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = c; ctx.textAlign = 'center'; ctx.fillText(nm + ' ' + I.toFixed(2) + ' A', Math.min(Math.max(px(Math.min(I, xmax)), L + 36), L + pw - 36), T + ph - 6 - (nm === 'F1' ? 0 : 12));
+      const to = idmtT(I, Is, tms); note += nm + ': ' + (to === Infinity ? 'below pickup' : 'would trip in ' + to.toFixed(2) + ' s') + '   ';
+    });
+  }
+  $('tccNote').textContent = note + ' | The feeder curve sits below the incomer curve: for a feeder fault the feeder trips first and the incomer is the backup.';
+}
+
+
+// ============================ forecast card ============================
+let fcData = null;
+const hhmm = k => String(Math.floor(k / 2)).padStart(2, '0') + (k % 2 ? ':30' : ':00');
+function onForecast(d){
+  fcData = d;
+  setBadge($('fMode'), d.comp ? 'SIMULATED clock: 60x (30 s per slot)' : 'real clock: 30 min per slot', d.comp ? 'b-wn' : 'b-ok');
+  setBadge($('fEmu'), d.emu ? 'load schedule ON' : 'load schedule OFF', d.emu ? 'b-wn' : 'b-mu');
+  setBadge($('fMae'), d.mae >= 0 ? 'forecast MAE ' + fmt(d.mae, 1) + ' W (issued at midnight)' : 'forecast MAE: measuring (needs one full day)', 'b-mu');
+  const f = d.f_d, sol = d.f_s, g = d.f_gen, mx = a => a.indexOf(Math.max(...a));
+  const sp = mx(sol), pd = mx(f), pg = mx(g);
+  $('fCall').textContent = (Math.max(...sol) > 0 ? 'Solar peak ' + hhmm(sp) + ' (' + fmt(sol[sp], 0) + ' W scaled)' : 'No solar in forecast') +
+    '  |  Peak demand ' + hhmm(pd) + ' (' + fmt(f[pd], 0) + ' W)  |  Most generation needed ' + hhmm(pg) + ' (' + fmt(g[pg], 0) + ' W incl. 10 % reserve)  |  Evening ramp 16:00 to 20:00: ' + (g[40] - g[32] >= 0 ? '+' : '') + fmt(g[40] - g[32], 0) + ' W';
+  drawForecast();
+}
+function drawForecast(){
+  const cv = $('fc'); if (!fcData) return;
+  const ctx = prep(cv), W = cv.clientWidth, H = cv.clientHeight, L = 50, R = 14, T = 14, B = 30, pw = W - L - R, ph = H - T - B;
+  const d = fcData.f_d, s = fcData.f_s, g = fcData.f_gen, n = 48;
+  let yMax = Math.max(...d, ...g, ...s, fcData.act_w || 0, 100); yMax = Math.ceil(yMax / 50) * 50;
+  const px = i => L + i / (n - 1) * pw, py = v => T + ph - v / yMax * ph;
+  ctx.font = '10px Consolas, monospace'; ctx.lineWidth = 1;
+  for (let v = 0; v <= yMax; v += 50) { ctx.strokeStyle = '#1e2a47'; ctx.beginPath(); ctx.moveTo(L, py(v)); ctx.lineTo(L + pw, py(v)); ctx.stroke(); ctx.fillStyle = '#7d8ca6'; ctx.textAlign = 'right'; ctx.fillText(v + ' W', L - 4, py(v) + 3); }
+  for (let i = 0; i < n; i += 8) { ctx.strokeStyle = '#1e2a47'; ctx.beginPath(); ctx.moveTo(px(i), T); ctx.lineTo(px(i), T + ph); ctx.stroke(); ctx.fillStyle = '#7d8ca6'; ctx.textAlign = 'center'; ctx.fillText(hhmm(i), px(i), T + ph + 14); }
+  ctx.fillStyle = '#7d8ca6'; ctx.textAlign = 'center'; ctx.fillText(fcData.comp ? 'time of day (simulated clock)' : 'time of day', L + pw / 2, H - 3);
+  ctx.fillStyle = 'rgba(245,158,11,.16)'; ctx.beginPath(); ctx.moveTo(px(0), py(0)); for (let i = 0; i < n; i++) ctx.lineTo(px(i), py(s[i])); ctx.lineTo(px(n - 1), py(0)); ctx.closePath(); ctx.fill();
+  const line = (a, c, w) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); a.forEach((v, i) => i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v))); ctx.stroke(); };
+  line(s, '#f59e0b', 1.6); line(d, '#ef4444', 2); line(g, '#3b82f6', 2.2);
+  const cx = px(fcData.slot); ctx.strokeStyle = '#10b981'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(cx, T); ctx.lineTo(cx, T + ph); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#10b981'; ctx.textAlign = 'center'; ctx.fillText('NOW', cx, T - 3);
+  if (fcData.act_w !== undefined) { ctx.beginPath(); ctx.arc(cx, py(fcData.act_w), 4.5, 0, 6.3); ctx.fill(); }
+  let lx = L + 8, ly = T + 12; ctx.textAlign = 'left';
+  [['#ef4444', 'Demand forecast'], ['#f59e0b', 'Solar (scaled)'], ['#3b82f6', 'Required generation (+10 % reserve)'], ['#10b981', 'Measured now']].forEach(([c, t]) => { ctx.fillStyle = c; ctx.fillRect(lx, ly - 7, 10, 3); ctx.fillStyle = '#c7d2e5'; ctx.fillText(t, lx + 14, ly - 3); lx += ctx.measureText(t).width + 34; });
+}
+
+// ============================ buttons ============================
+document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => pub(JSON.parse(b.dataset.cmd))));
+$('bConn').onclick = connect;
+$('bDemo').onclick = () => demo ? stopDemo() : startDemo();
+$('bInj1').onclick = () => pub({cmd:'INJECT', feeder:1, mult:+$('injM').value || 4, stuck:false});
+$('bInj2').onclick = () => pub({cmd:'INJECT', feeder:2, mult:+$('injM').value || 4, stuck:false});
+$('bInjS').onclick = () => pub({cmd:'INJECT', feeder:1, mult:+$('injM').value || 4, stuck:true});
+$('bCal').onclick = () => { if (confirm('Fit all three bulbs and switch mains ON.\nThe RTU will now switch the relays by itself for about 15 s.')) pub({cmd:'CAL'}); };
+$('bCalReset').onclick = () => { if (confirm('Erase the saved calibration? Protection stops until you calibrate again.')) pub({cmd:'CAL_RESET'}); };
+$('bApply').onclick = () => { [['IS_F','sIsF'],['TMS_F','sTmsF'],['IS_I','sIsI'],['TMS_I','sTmsI']].forEach(([k, id]) => { const v = parseFloat($(id).value); if (v > 0) pub({cmd:'SET', key:k, val:v}); }); flash('Settings sent'); };
+$('bBulbs').onclick = () => { [['BULB1_W','sB1'],['BULB2_W','sB2'],['BULB3_W','sB3']].forEach(([k, id]) => { const v = parseFloat($(id).value); if (v >= 0) pub({cmd:'SET', key:k, val:v}); }); flash('Bulb watts sent — now press Calibrate'); };
+$('evWarn').onchange = renderEvents;
+$('bEvClr').onclick = () => { events = []; renderEvents(); };
+$('bEvCsv').onclick = () => { let s = 'time,event,source,value,detail,severity\n'; events.slice().reverse().forEach(e => s += '"' + evTime(e) + '",' + e.type + ',' + e.source + ',' + e.value + ',"' + e.detail + '",' + e.severity + '\n'); download('substation_events.csv', s); };
+$('bWaveCsv').onclick = waveCsv;
+document.querySelectorAll('.wch').forEach(c => c.onchange = drawWave);
+window.addEventListener('resize', () => { drawTrend(); drawTCC(); drawWave(); drawForecast(); });
+setInterval(() => { $('clock').textContent = new Date().toLocaleTimeString('en-GB', {hour12:false}); if (!demo && lastTeleAt && Date.now() - lastTeleAt > 8000) setNode('er', 'No telemetry'); }, 1000);
+
+// ============================ DEMO MODE (simulated RTU) ============================
+// Mirrors the firmware's behaviour and message formats so the dashboard can be tried without hardware.
+function startDemo(){
+  if (client && client.isConnected()) { try{client.disconnect();}catch(e){} }
+  demo = new RtuSim(); demo.start(); $('bDemo').textContent = 'Stop demo'; setConn('wn', 'DEMO MODE (simulated RTU)'); setNode('wn', 'Simulated');
+}
+function stopDemo(){ if (demo) demo.stop(); demo = null; $('bDemo').textContent = 'Demo mode'; setConn('', 'Disconnected'); setNode('', 'Node unknown'); }
+
+class RtuSim {
+  constructor(){
+    this.s = { f1:true, f2:true, r4:false, tr1:false, tr2:false, code1:'', code2:'', inj:0, mult:1, stuck:false, acc:[0,0,0], pick:[false,false,false],
+               mode:'RUN', cal:2, wh:[0,0], transferred:false, healMs:0, healState:0, healT0:0, healT1:0, bkr:false, sol:4.6, solOn:false };
+    this.t = 0; this.rec = null; this.recId = 0; this.cfg = Object.assign({}, S.set);
+  }
+  now(){ return Date.now(); }
+  start(){ onSettings({is_f:.8, tms_f:.1, is_i:1.2, tms_i:.25, bulb1:60, bulb2:60, bulb3:60, inst_mult:8, reset_s:2, cal:2});
+    this.log('BOOT', 'RTU', 0, 'simulated protection task started'); this.log('CAL_OK', 'CAL', 0.016, 'calibration saved');
+    this.timer = setInterval(() => this.tick(0.1), 100); this.tele(); }
+  stop(){ clearInterval(this.timer); }
+  log(type, src, val, txt){ const sev = ['TRIP','BKR_FAIL','XFER_FAIL','CAL_FAIL'].includes(type) ? 'CRITICAL' : ['PICKUP','ANOMALY','XFER_BLOCK'].includes(type) ? 'WARNING' : 'INFO';
+    const n = this.now(); onEvent({t:Math.floor(n / 1000), ms:n % 1000, type, source:src, value:val, detail:txt, severity:sev, node:'SIM'}); }
+  loads(){ const s = this.s, I1 = s.f1 ? 0.2609 + (s.r4 ? 0 : 0.2609) : 0, I2 = s.f2 ? 0.2609 + (s.r4 ? 0.2609 : 0) : 0; return [I1, I2]; }
+  tick(dt){
+    const s = this.s, c = this.cfg; this.t += dt; if (s.mode !== 'RUN') return;
+    let [I1, I2] = this.loads(); let Ii = I1 + I2; const n = () => 1 + (Math.random() - .5) * .02;
+    I1 *= n(); I2 *= n(); Ii = (I1 + I2);
+    s.wh[0] += I1 * 230 * dt / 3600; s.wh[1] += I2 * 230 * dt / 3600;
+    if (s.inj && ((s.inj === 1 && s.f1) || (s.inj === 2 && s.f2))) { const k = s.inj === 1 ? I1 : I2, ex = (s.mult - 1) * k; if (s.inj === 1) I1 += ex; else I2 += ex; Ii += ex; }
+    this.cur = [Ii, I1, I2];
+    const step = (idx, I, Is, tms, closed, src) => {
+      if (!closed) { s.acc[idx] = 0; s.pick[idx] = false; return 0; }
+      if (I > Is) { if (!s.pick[idx]) { s.pick[idx] = true; this.log('PICKUP', src, I, 'current above pickup, timer started'); }
+        const top = Math.max(.02, idmtT(I, Is, tms)); s.acc[idx] += dt / top; if (s.acc[idx] >= 1) return 1; }
+      else { s.acc[idx] = Math.max(0, s.acc[idx] - dt / c.reset_s); if (s.acc[idx] === 0 && s.pick[idx]) { s.pick[idx] = false; this.log('DROPOUT', src, I, 'current back below pickup'); } }
+      return 0; };
+    const r1 = step(0, I1, c.is_f, c.tms_f, s.f1, 'F1'), r2 = step(1, I2, c.is_f, c.tms_f, s.f2, 'F2'), ri = step(2, Ii, c.is_i, c.tms_i, s.f1 || s.f2, 'INC');
+    if (r1 && !s.bkr) this.tripFeeder(1, I1); if (r2) this.tripFeeder(2, I2);
+    if (ri) this.tripAll(Ii);
+    // self-healing
+    const b3 = c.bulb3 / 230;
+    if (s.healState === 1 && this.now() - s.healT0 >= 100) {
+      if (!(s.f2 && !s.tr2)) { this.log('XFER_BLOCK', 'F2', 0, 'feeder 2 not available'); s.healState = 0; }
+      else if (I2 + b3 > 0.9 * c.is_f) { this.log('XFER_BLOCK', 'F2', I2, 'no headroom on feeder 2'); s.healState = 0; }
+      else { s.r4 = true; s.healT1 = this.now(); this.i2b = I2; this.log('TRANSFER', 'F2', this.now() - s.healT0, 'critical load switched to feeder 2'); s.healState = 2; }
+    } else if (s.healState === 2 && this.now() - s.healT1 >= 350) {
+      s.transferred = true; s.healMs = this.now() - s.healT0; this.log('RESTORED', 'F2', s.healMs, 'supply restored to critical load'); s.healState = 0; }
+    if (this.rec) { this.rec.left--; if (this.rec.left <= 0) { this.sendWave(); this.rec = null; } }
+    this.captureWin(I1, I2, Ii);
+    this.t2 = (this.t2 || 0) + dt; if (this.t2 >= 2) { this.t2 = 0; this.tele(); this.solar(); this.t3 = (this.t3 || 0) + 1; if (this.t3 % 3 === 1) this.fcast(); }
+  }
+  captureWin(I1, I2, Ii){ // keep last 6 "windows" of RMS currents + flags for synthesis
+    this.ring = this.ring || []; this.ring.push({I1, I2, Ii, f1:this.s.f1, f2:this.s.f2}); if (this.ring.length > 6) this.ring.shift(); }
+  tripFeeder(f, I){
+    const s = this.s; if (s.stuck && s.inj === f) { s.bkr = true; this.log('BKR_FAIL', 'F' + f, I, 'breaker failed (simulated), backup acts'); this.trigger('breaker failure'); return; }
+    if (f === 1) { s.f1 = false; s.tr1 = true; s.code1 = 'IDMT'; } else { s.f2 = false; s.tr2 = true; s.code2 = 'IDMT'; }
+    s.acc[f - 1] = 0; s.pick[f - 1] = false; if (s.inj === f) s.inj = 0;
+    this.log('TRIP', 'F' + f, I, 'IDMT trip at ' + I.toFixed(2) + ' A'); this.trigger('F' + f + ' trip');
+    if (f === 1) { s.healState = 1; s.healT0 = this.now(); }
+  }
+  tripAll(I){ const s = this.s; s.f1 = s.f2 = false; s.tr1 = s.tr2 = true; s.code1 = s.code2 = 'BACKUP'; s.inj = 0; s.stuck = false; s.bkr = false; s.healState = 0; s.acc = [0,0,0];
+    this.log('TRIP', 'INC', I, 'incomer backup trip, all feeders open'); this.trigger('incomer trip'); }
+  trigger(label){ if (this.rec) return; this.rec = { left: 3, label, t:this.now(), snap:this.ring ? this.ring.slice() : [] }; this.recLabelWins = this.ring ? this.ring.slice(-3) : []; }
+  sendWave(){
+    const r = this.rec, pts = 96, wins = 6, id = ++this.recId, pre = (this.recLabelWins || []).slice(-3);
+    const get = w => w || { I1:.52, I2:.26, Ii:.78 };
+    const meta = { id, meta:1, label:r.label, t:Math.floor(r.t / 1000), ms:r.t % 1000, pts, wins, dt_us:625, trip_pt:288, sv:10, si:100, ch:['v','i_inc','i_f1','i_f2'] };
+    const data = { v:[], i_inc:[], i_f1:[], i_f2:[] };
+    const cur = this.cur || [0.78, 0.52, 0.26];
+    for (let w = 0; w < wins; w++) {
+      const faulted = w < 3; const ref = faulted ? get(pre[w - (3 - pre.length)] || pre[pre.length - 1]) : { I1: this.s.f1 ? cur[1] : 0, I2: cur[2], Ii: cur[0] };
+      for (const k of ['v','i_inc','i_f1','i_f2']) data[k][w] = [];
+      for (let p = 0; p < pts; p++) {
+        const ang = 2 * Math.PI * (w * pts + p) / 32 + 0.4, sn = Math.sin(ang), nz = () => (Math.random() - .5) * 2;
+        data.v[w].push(Math.round(325 * sn * 10 + nz() * 8));
+        data.i_inc[w].push(Math.round(ref.Ii * 1.414 * sn * 100 + nz() * 2));
+        data.i_f1[w].push(Math.round(ref.I1 * 1.414 * sn * 100 + nz() * 2));
+        data.i_f2[w].push(Math.round(ref.I2 * 1.414 * sn * 100 + nz() * 2));
+      }
+    }
+    onWave(meta); for (let w = 0; w < wins; w++) for (const k of ['v','i_inc','i_f1','i_f2']) onWave({ id, ch:k, w, d:data[k][w] });
+  }
+  tele(){
+    const s = this.s, c = this.cur || [0.78, 0.52, 0.26], V = 230 + (Math.random() - .5) * 1.2, pf = 0.99 + Math.random() * .01;
+    const f = (I, relay, tr, code, acc, wh) => ({ v:V, i:relay ? I : 0, w:relay ? V * I * pf : 0, pf, wh, relay, fault:tr, fault_code:code, idmt:acc });
+    onTele({ ts:Date.now() % 1e9, t:Math.floor(Date.now() / 1000), node:'SIM-RTU', rssi:-58, mode:s.mode, cal:s.cal, ai_anomaly:false, ai_mean:180 + Math.random() * 3, ai_sigma:2.1 + Math.random(), global_fault:s.tr1 || s.tr2,
+      incomer:{ v:V, i:(s.f1 || s.f2) ? c[0] : 0, w:(s.f1 || s.f2) ? V * c[0] * pf : 0, pf },
+      feeder1:f(c[1], s.f1, s.tr1, s.code1, s.acc[0], s.wh[0]), feeder2:f(c[2], s.f2, s.tr2, s.code2, s.acc[1], s.wh[1]), idmt_inc:s.acc[2],
+      r4:s.r4, transferred:s.transferred, heal_ms:s.healMs, inject:s.inj, inj_mult:s.inj ? s.mult : 1 });
+  }
+  fcast(){ // synthetic demo curves only
+    const d = [], sl = [], g = [];
+    for (let k = 0; k < 48; k++) { const load = ((k >= 14 && k <= 20) || (k >= 36 && k <= 44) ? 120 : 0) + ((k >= 16 && k <= 19) || (k >= 38 && k <= 43) ? 60 : 0); const dm = Math.max(0, load + 8 * Math.sin(k)); const so = (k >= 12 && k <= 36) ? 45 * Math.sin(Math.PI * (k - 12) / 24) : 0; d.push(Math.round(dm)); sl.push(Math.round(so)); g.push(Math.round(Math.max(0, dm - so) * 1.1)); }
+    this.fk = ((this.fk || 24) + 1) % 48; onForecast({ slot:this.fk, mae:(this.fk > 3 ? 11.8 : -1), comp:true, emu:false, act_w:d[this.fk], f_d:d, f_s:sl, f_gen:g }); }
+  solar(){ const s = this.s; s.sol = 4.6 + Math.sin(this.t / 20) * 0.5; onSolar({ solar_v:s.sol, solar_i:0.02, solar_w:s.sol * 0.02, solar_active:s.sol > 4.0 }); }
+  close(f){ const s = this.s; if (f === 1) { if (s.r4) { s.r4 = false; s.transferred = false; this.log('RESTORE', 'F1', 0, 'critical load returned to feeder 1'); } s.f1 = true; s.tr1 = false; s.code1 = ''; s.bkr = false; s.healState = 0; s.acc[0] = 0; this.log('CLOSE', 'F1', 0, 'restore command'); }
+    else { s.f2 = true; s.tr2 = false; s.code2 = ''; s.acc[1] = 0; this.log('CLOSE', 'F2', 0, 'restore command'); } }
+  command(o){
+    const s = this.s, cmd = (o.cmd || '').toUpperCase();
+    if (cmd === 'INJECT') { s.inj = o.feeder; s.mult = o.mult > 1 ? o.mult : 4; s.stuck = !!o.stuck; this.log('INJECT', 'F' + o.feeder, s.mult, 'x' + s.mult + ' TEST fault on F' + o.feeder + (s.stuck ? ' breaker stuck' : '')); }
+    else if (cmd === 'INJECT_OFF') { s.inj = 0; s.stuck = false; this.log('INJECT_OFF', 'TEST', 0, 'test fault removed'); }
+    else if (cmd === 'RESTORE') { s.inj = 0; s.stuck = false; if (!s.f1) this.close(1); else if (s.r4) { s.r4 = false; s.transferred = false; this.log('RESTORE', 'F1', 0, 'critical load returned to feeder 1'); } if (!s.f2) this.close(2); }
+    else if (cmd === 'TRIP_ALL') { s.f1 = s.f2 = false; s.tr1 = s.tr2 = false; this.log('OPEN', 'INC', 0, 'all feeders opened manually'); }
+    else if (cmd === 'RELAY') { const f = o.target === 'feeder1' ? 1 : 2; if (o.state) this.close(f); else { if (f === 1) { s.f1 = false; s.tr1 = false; } else { s.f2 = false; s.tr2 = false; } this.log('OPEN', 'F' + f, 0, 'opened by operator'); } }
+    else if (cmd === 'RESET_ENERGY') s.wh = [0, 0];
+    else if (cmd === 'CAL' || cmd === 'CAL_SKIP') { s.mode = 'CALIBRATING'; this.tele(); this.log('CAL_START', 'CAL', 0, 'auto-calibration started'); setTimeout(() => { s.mode = 'RUN'; s.cal = cmd === 'CAL' ? 2 : 1; s.f1 = s.f2 = true; s.tr1 = s.tr2 = false; this.log('CAL_OK', 'CAL', 0.016, 'calibration saved'); this.tele(); }, 5000); }
+    else if (cmd === 'CAL_RESET') { s.mode = 'SETUP'; s.cal = 0; s.f1 = s.f2 = false; this.tele(); }
+    else if (cmd === 'SET') { const m = { IS_F:'is_f', TMS_F:'tms_f', IS_I:'is_i', TMS_I:'tms_i', BULB1_W:'bulb1', BULB2_W:'bulb2', BULB3_W:'bulb3' }[(o.key || '').toUpperCase()]; if (m) { this.cfg[m] = o.val; onSettings(this.cfg); } }
+    setTimeout(() => this.tele(), 150);
+  }
+}
+
+// ============================ init ============================
+(function init(){
+  try { const c = JSON.parse(localStorage.getItem('rtu_conn') || 'null'); if (c) { $('host').value = c.host; $('port').value = c.port; $('path').value = c.path || '/mqtt'; $('ssl').checked = !!c.ssl; $('user').value = c.user || ''; } } catch(e){}
+  onSettings(S.set); drawTCC(); renderEvents();
+  if (location.hash === '#demo') startDemo();
+})();
+</script>
+</body>
+</html>
